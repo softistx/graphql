@@ -12,3 +12,10 @@
 # a project .npmrc silently overrides `npm login`.
 [install.scopes]
 "@nxgt" = { url = "https://registry.npmjs.org", token = "$NPM_TOKEN" }
+
+# @softistx/* are read from npmjs with the owner's read-only token (the env
+# var NPM_SOFTISTX_READ_TOKEN: the org secret NPM_TOKEN in CI, the file
+# ~/.config/secrets/npm-sofistx-read-token locally). Bun omits the credential
+# when the variable is unset (softistx/plugins#233). The @nxgt scope above
+# keeps its own NPM_TOKEN: it is used to publish.
+"@softistx" = { url = "https://registry.npmjs.org", token = "$NPM_SOFTISTX_READ_TOKEN" }
