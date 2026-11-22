@@ -26,7 +26,7 @@ jobs:
     # no change here: read it, then fix the range or the code in a pull
     # request.
     name: Newest peers
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 15
     steps:
       - name: Checkout code

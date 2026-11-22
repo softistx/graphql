@@ -881,7 +881,7 @@ fails generation. Without `@constraint` it works.
 The plugin refuses a schema `withValidation` would refuse, with the same
 message: a rule on the wrong type, `@constraint` on an output field, two
 declarations of the directive. Those messages are in
-[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
+[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
 The messages of this plugin are in [Troubleshooting](../troubleshooting.md).
 
 ## The plugin function

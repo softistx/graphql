@@ -264,7 +264,7 @@ Each is detailed in [Output](docs/guide/output.md).
   introspected one fails generation.
 - The plugin refuses a schema `withValidation` would refuse, with the same
   message; those are in the
-  [validation troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
+  [validation troubleshooting](https://github.com/softistx/graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
 - A custom scalar mapped nowhere fails generation, naming it, rather than
   becoming an unchecked `z.unknown()`.
 - A format of your own is loaded at generation: the module `formatSchemas`

@@ -129,7 +129,7 @@ the value) or `z.coerce.string()` (which turns `12345` into `"12345"`).
 would check the rewritten value while the server checks the one sent: with
 `@constraint(format: "sku", maxLength: 8)`, the server refuses `" sku-1234 "`
 and the client accepts it. The plugin refuses it as `withValidation` does
-([its entry](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md)).
+([its entry](https://github.com/softistx/graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md)).
 **Fix:** refuse what is not canonical instead:
 
 ```ts
@@ -198,7 +198,7 @@ is a built-in one (`The format "email" is built in: give yours another
 name.`), a schema that is not a Zod string schema, and a default value its
 format refuses (`The default value of Query.a(s:) breaks its @constraint`);
 each is in
-[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
+[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
 
 ## Operations
 
@@ -424,7 +424,7 @@ schema: 'src/schema/**/*.graphql',
 The plugin refuses a schema `withValidation` would refuse, with the same
 message, for example `@constraint(minLength) on Query.a(n:) needs a String or
 an ID, not Int.`. Each is explained, with its fix, in
-[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
+[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
 
 ### No error, and nothing is constrained
 

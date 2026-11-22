@@ -36,12 +36,12 @@
 	],
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/softistx/nxgt-graphql.git",
+		"url": "git+https://github.com/softistx/graphql.git",
 		"directory": "packages/graphql-client"
 	},
 	"publishConfig": {
 		"registry": "https://registry.npmjs.org",
-		"access": "public"
+		"access": "restricted"
 	},
 	"scripts": {
 		"build": "bun run ../../build.ts",

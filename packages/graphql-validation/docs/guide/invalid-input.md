@@ -132,7 +132,7 @@ if (!result.success)
 //         person.email (validation.errors.invalid-format)
 ```
 
-[`@softistx/graphql-codegen-msw`](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-codegen-msw/docs/guide/handlers.md)'s
+[`@softistx/graphql-codegen-msw`](https://github.com/softistx/graphql/blob/develop/packages/graphql-codegen-msw/docs/guide/handlers.md)'s
 mocks apply the same mapping by default, so a mocked refusal reads as the
 server's. For a code of your own, or params (`{ min: 2 }`), map the issue
 yourself and keep `fieldIssueOf` for the rest:

@@ -3,7 +3,7 @@
 	"changelog": [
 		"@changesets/changelog-github",
 		{
-			"repo": "softistx/nxgt-graphql"
+			"repo": "softistx/graphql"
 		}
 	],
 	"commit": false,
