@@ -14,7 +14,7 @@
     },
     "packages/graphql-client": {
       "name": "@softistx/graphql-client",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "dependencies": {
         "@graphql-typed-document-node/core": "^3.2.0",
         "@nxgt/httpyz": "^0.5.0",
@@ -43,7 +43,7 @@
     },
     "packages/graphql-codegen-msw": {
       "name": "@softistx/graphql-codegen-msw",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "dependencies": {
         "@softistx/graphql-validation": "workspace:^",
         "change-case": "^5.4.4",
@@ -67,7 +67,7 @@
     },
     "packages/graphql-codegen-zod": {
       "name": "@softistx/graphql-codegen-zod",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "dependencies": {
         "@softistx/graphql-validation": "workspace:^",
         "change-case": "^5.4.4",
@@ -87,7 +87,7 @@
     },
     "packages/graphql-scalars": {
       "name": "@softistx/graphql-scalars",
-      "version": "0.7.1",
+      "version": "0.8.0",
       "bin": {
         "nxgt-graphql-scalars": "./dist/cli.js",
       },
@@ -108,7 +108,7 @@
     },
     "packages/graphql-validation": {
       "name": "@softistx/graphql-validation",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "bin": {
         "nxgt-graphql-validation": "./dist/cli.js",
       },
