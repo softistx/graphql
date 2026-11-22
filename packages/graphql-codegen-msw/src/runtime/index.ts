@@ -1,5 +1,5 @@
 // What an `invalidInput` of your own builds its answer with, from
-// `@nxgt/graphql-validation`, so an application needs no direct import of it.
+// `@softistx/graphql-validation`, so an application needs no direct import of it.
 export {
 	type FieldError,
 	type FieldIssue,
@@ -8,7 +8,7 @@ export {
 	inputPath,
 	invalidInputError,
 	type Translate,
-} from '@nxgt/graphql-validation';
+} from '@softistx/graphql-validation';
 export type { InputType, InputTypes } from './coercion';
 export {
 	type GraphQLMockInfo,

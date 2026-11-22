@@ -1,6 +1,6 @@
 // The schema and operations the plugin's specs generate from. The files
 // beside this one are generated from them: `bun run generated:write`.
-import { constraintTypeDefs } from '@nxgt/graphql-validation';
+import { constraintTypeDefs } from '@softistx/graphql-validation';
 import { buildSchema, parse } from 'graphql';
 
 export const sdl = `${constraintTypeDefs}

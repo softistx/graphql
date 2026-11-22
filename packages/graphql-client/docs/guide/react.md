@@ -1,24 +1,24 @@
 # React
 
-`@nxgt/graphql-client/react` binds a client to React 19 components: a
+`@softistx/graphql-client/react` binds a client to React 19 components: a
 provider, and one hook per kind of operation, typed from the same documents
 as `client.query`, `client.mutate` and `client.subscribe`.
 
 ```sh
-bun add @nxgt/graphql-client graphql react
+bun add @softistx/graphql-client graphql react
 bun add -d @types/react
 ```
 
 `react` and `@types/react` are optional peers (`^19.0.0`): only this subpath
-needs them. The root entry, `@nxgt/graphql-client`, never imports `react`.
+needs them. The root entry, `@softistx/graphql-client`, never imports `react`.
 
 ## `GraphQLProvider` and `useClient`
 
 Create the client once, outside any component, and give it to the tree:
 
 ```tsx
-import { createGraphQLClient, normalizedCache } from '@nxgt/graphql-client';
-import { GraphQLProvider } from '@nxgt/graphql-client/react';
+import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
+import { GraphQLProvider } from '@softistx/graphql-client/react';
 
 const client = createGraphQLClient({
   url: '/graphql',
@@ -52,7 +52,7 @@ Every hook calls `useClient()`. Outside a provider it throws
 ## `useQuery`
 
 ```tsx
-import { useQuery } from '@nxgt/graphql-client/react';
+import { useQuery } from '@softistx/graphql-client/react';
 
 function Book({ id }: { id: string }) {
   const { data, error, loading, refetch } = useQuery(BookQuery, { id });
@@ -170,7 +170,7 @@ const reload = () =>
 ## `useMutation`
 
 ```tsx
-import { useMutation } from '@nxgt/graphql-client/react';
+import { useMutation } from '@softistx/graphql-client/react';
 
 function RenameForm({ id }: { id: string }) {
   const [rename, { data, error, loading, reset }] = useMutation(RenameBook);
@@ -200,7 +200,7 @@ function RenameForm({ id }: { id: string }) {
 ## `useSubscription`
 
 ```tsx
-import { useSubscription } from '@nxgt/graphql-client/react';
+import { useSubscription } from '@softistx/graphql-client/react';
 
 function Ticker({ room }: { room: string }) {
   const { data, error, active } = useSubscription(
@@ -264,7 +264,7 @@ function Ticker({ room }: { room: string }) {
 ## `useFragment`
 
 ```tsx
-import { useFragment } from '@nxgt/graphql-client/react';
+import { useFragment } from '@softistx/graphql-client/react';
 
 const BookCard = graphql(`fragment BookCard on Book { id title }`);
 

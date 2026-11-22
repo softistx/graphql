@@ -218,7 +218,7 @@ describe('plugin', () => {
 	test('imports only what a file with no operation uses', () => {
 		expect(plugin(schema, [], base)).toBe(
 			[
-				'import { type InvalidInput, invalidInputRefusal } from "@nxgt/graphql-codegen-msw/runtime";',
+				'import { type InvalidInput, invalidInputRefusal } from "@softistx/graphql-codegen-msw/runtime";',
 				'',
 				"/** Where the client sends its operations; a handler's `options.endpoint` overrides it. */",
 				`export const endpoint = "${ENDPOINT}";`,
@@ -241,7 +241,7 @@ describe('plugin', () => {
 			'query getUser($id: ID!) { user(id: $id) { id } } query GetUser($id: ID!) { user(id: $id) { id } }',
 		);
 		expect(() => plugin(schema, twice, base)).toThrow(
-			'@nxgt/graphql-codegen-msw: the file would declare mockGetUserQuery twice: two operations give it the same name. Rename one of them.',
+			'@softistx/graphql-codegen-msw: the file would declare mockGetUserQuery twice: two operations give it the same name. Rename one of them.',
 		);
 	});
 });

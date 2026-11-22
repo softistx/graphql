@@ -1,6 +1,6 @@
 # Network scalars
 
-The `network` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `network` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -11,7 +11,7 @@ Export `IPv4Scalar`, schema `ipv4Schema`. A string on both sides. Accepts
 zero), `1.2.3`, `1.2.3.4/8` (a prefix: use `CIDRv4`) and `::1`.
 
 ```ts
-import { IPv4Scalar } from '@nxgt/graphql-scalars';
+import { IPv4Scalar } from '@softistx/graphql-scalars';
 
 IPv4Scalar.parseValue('192.168.0.1'); // '192.168.0.1'
 IPv4Scalar.parseValue('01.2.3.4');
@@ -30,7 +30,7 @@ The value is returned as sent, never normalised: `2001:DB8::1` and
 compare addresses, parse them first (with `node:net` or an IP library).
 
 ```ts
-import { IPv6Scalar } from '@nxgt/graphql-scalars';
+import { IPv6Scalar } from '@softistx/graphql-scalars';
 
 IPv6Scalar.parseValue('2001:DB8::1'); // '2001:DB8::1', case kept
 IPv6Scalar.parseValue('fe80::1%eth0');
@@ -45,7 +45,7 @@ Export `IPScalar`, schema `ipSchema`. A string on both sides. An address that
 value is not normalised.
 
 ```ts
-import { IPScalar } from '@nxgt/graphql-scalars';
+import { IPScalar } from '@softistx/graphql-scalars';
 
 IPScalar.parseValue('::1'); // '::1'
 IPScalar.parseValue('example.com');
@@ -61,7 +61,7 @@ and `::/0`. The address need not be the first of the block: `10.0.0.5/8` is
 accepted as sent.
 
 ```ts
-import { CIDRv4Scalar } from '@nxgt/graphql-scalars';
+import { CIDRv4Scalar } from '@softistx/graphql-scalars';
 
 CIDRv4Scalar.parseValue('10.0.0.0/8'); // '10.0.0.0/8'
 CIDRv4Scalar.parseValue('10.0.0.0/33');
@@ -76,7 +76,7 @@ address, `/`, and a prefix length from 0 to 128. Accepts `2001:db8::/32`,
 Like `IPv6`, the address is not normalised.
 
 ```ts
-import { CIDRv6Scalar } from '@nxgt/graphql-scalars';
+import { CIDRv6Scalar } from '@softistx/graphql-scalars';
 
 CIDRv6Scalar.parseValue('2001:db8::/32'); // '2001:db8::/32'
 CIDRv6Scalar.parseValue('2001:db8::/129');
@@ -92,7 +92,7 @@ the empty string. The case is kept as sent: the spellings of one address are
 different strings, so lowercase them before comparing.
 
 ```ts
-import { MACScalar } from '@nxgt/graphql-scalars';
+import { MACScalar } from '@softistx/graphql-scalars';
 
 MACScalar.parseValue('00:1A:2B:3C:4D:5E'); // '00:1A:2B:3C:4D:5E'
 MACScalar.parseValue('00-1a-2b-3c-4d-5e');
@@ -114,7 +114,7 @@ Accepts `example.com`, `api.example.com` and `localhost`; refuses
 label of 64 characters. It checks the syntax only; nothing is resolved.
 
 ```ts
-import { HostnameScalar } from '@nxgt/graphql-scalars';
+import { HostnameScalar } from '@softistx/graphql-scalars';
 
 HostnameScalar.parseValue('api.example.com.'); // 'api.example.com.'
 HostnameScalar.parseValue('exa_mple.com');
@@ -131,7 +131,7 @@ digits in all, with no space or separator. Accepts `+33612345678` and
 shape, not that the number exists.
 
 ```ts
-import { PhoneNumberScalar } from '@nxgt/graphql-scalars';
+import { PhoneNumberScalar } from '@softistx/graphql-scalars';
 
 PhoneNumberScalar.parseValue('+33612345678'); // '+33612345678'
 PhoneNumberScalar.parseValue('+33 6 12 34 56 78');
@@ -167,7 +167,7 @@ a default port (`:443`), dot segments (`/a/../b`) and percent-escapes in the
 path.
 
 ```ts
-import { URLScalar } from '@nxgt/graphql-scalars';
+import { URLScalar } from '@softistx/graphql-scalars';
 
 URLScalar.parseValue('https://example.com/a?b=c'); // fine
 URLScalar.parseValue('https://EXAMPLE.COM:443/a/../b%2f'); // kept as sent
@@ -191,7 +191,7 @@ characters and a domain past 253 are refused. Any case, kept as sent. Only the
 shape is checked, not that the address receives mail.
 
 ```ts
-import { EmailAddressScalar } from '@nxgt/graphql-scalars';
+import { EmailAddressScalar } from '@softistx/graphql-scalars';
 
 EmailAddressScalar.parseValue('ada@example.com'); // 'ada@example.com'
 EmailAddressScalar.parseValue('ada@x.c0m');

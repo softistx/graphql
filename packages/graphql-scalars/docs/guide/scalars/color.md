@@ -1,6 +1,6 @@
 # Color scalars
 
-The `color` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `color` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -36,7 +36,7 @@ Accepts `#f00`, `#F00`, `#f008`, `#ff0000`, `#FF0000`, `#ff000080` and
 `#ff0000 `, `""` and a number.
 
 ```ts
-import { HexColorCodeScalar } from '@nxgt/graphql-scalars';
+import { HexColorCodeScalar } from '@softistx/graphql-scalars';
 
 HexColorCodeScalar.parseValue('#ff0000'); // '#ff0000'
 HexColorCodeScalar.parseValue('#F00'); // '#F00'
@@ -56,7 +56,7 @@ Export `RGBScalar`, schema `rgbSchema`. A string on both sides:
 `RGB(255, 0, 0)`, `rgb(1.5, 0, 0)` and `""`.
 
 ```ts
-import { RGBScalar } from '@nxgt/graphql-scalars';
+import { RGBScalar } from '@softistx/graphql-scalars';
 
 RGBScalar.parseValue('rgb(255, 0, 0)'); // 'rgb(255, 0, 0)'
 RGBScalar.parseValue('rgb(256, 0, 0)');
@@ -76,7 +76,7 @@ Export `RGBAScalar`, schema `rgbaSchema`. A string on both sides:
 `rgba(255,0,0,0.5)`, `rgb(255, 0, 0, 0.5)` and `""`.
 
 ```ts
-import { RGBAScalar } from '@nxgt/graphql-scalars';
+import { RGBAScalar } from '@softistx/graphql-scalars';
 
 RGBAScalar.parseValue('rgba(255, 0, 0, 0.5)'); // 'rgba(255, 0, 0, 0.5)'
 RGBAScalar.parseValue('rgba(255, 0, 0, .5)');
@@ -96,7 +96,7 @@ lightness as integer percentages from 0% to 100%. Accepts
 `hsl(120.5, 100%, 50%)` and `""`.
 
 ```ts
-import { HSLScalar } from '@nxgt/graphql-scalars';
+import { HSLScalar } from '@softistx/graphql-scalars';
 
 HSLScalar.parseValue('hsl(120, 100%, 50%)'); // 'hsl(120, 100%, 50%)'
 HSLScalar.parseValue('hsl(360, 100%, 50%)');
@@ -114,7 +114,7 @@ Export `HSLAScalar`, schema `hslaSchema`. A string on both sides:
 `hsl(120, 100%, 50%, 0.5)`, `hsla(120,100%,50%,0.5)` and `""`.
 
 ```ts
-import { HSLAScalar } from '@nxgt/graphql-scalars';
+import { HSLAScalar } from '@softistx/graphql-scalars';
 
 HSLAScalar.parseValue('hsla(120, 100%, 50%, 0.5)'); // 'hsla(120, 100%, 50%, 0.5)'
 HSLAScalar.parseValue('hsla(120, 100%, 50%, 2)');
@@ -157,7 +157,7 @@ its positive equal.
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('HexColorCode', 'RGBA');
 

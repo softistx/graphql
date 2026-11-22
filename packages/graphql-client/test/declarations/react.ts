@@ -1,9 +1,9 @@
 // An application's components and hooks, behind exported values whose types
 // are inferred: a declaration build must be able to name each one through
-// `@nxgt/graphql-client/react`, the root entry and react's own types alone
+// `@softistx/graphql-client/react`, the root entry and react's own types alone
 // (TS2883 otherwise). No JSX: the consumer's tsconfig here sets none.
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { createGraphQLClient, normalizedCache } from '@nxgt/graphql-client';
+import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
 import {
 	GraphQLProvider,
 	type GraphQLProviderProps,
@@ -18,7 +18,7 @@ import {
 	useMutation,
 	useQuery,
 	useSubscription,
-} from '@nxgt/graphql-client/react';
+} from '@softistx/graphql-client/react';
 import { createElement, type ReactNode } from 'react';
 
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };

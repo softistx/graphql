@@ -1,4 +1,4 @@
-# @nxgt/graphql-codegen-msw
+# @softistx/graphql-codegen-msw
 
 A [graphql-codegen](https://the-guild.dev/graphql/codegen) plugin that writes
 one typed [msw](https://mswjs.io) 3 handler per named query, mutation and
@@ -6,7 +6,7 @@ subscription of your documents (subscriptions are streamed over SSE through an
 executor): `mockUserQuery(resolver, options?)`, built on msw's
 `graphql.link(endpoint)`. Each handler checks the variables it receives with
 the Zod schema
-[`@nxgt/graphql-codegen-zod`](https://www.npmjs.com/package/@nxgt/graphql-codegen-zod)
+[`@softistx/graphql-codegen-zod`](https://www.npmjs.com/package/@softistx/graphql-codegen-zod)
 writes for that operation, so the mock refuses what your server refuses, and
 answers an invalid input as your API does, without calling your resolver. For
 graphql-codegen 5 to 7 (ESM), `graphql` 16 and 17, and msw 3.
@@ -14,7 +14,7 @@ graphql-codegen 5 to 7 (ESM), `graphql` 16 and 17, and msw 3.
 ## Install
 
 ```sh
-bun add -d @nxgt/graphql-codegen-msw @nxgt/graphql-codegen-zod @graphql-codegen/cli msw
+bun add -d @softistx/graphql-codegen-msw @softistx/graphql-codegen-zod @graphql-codegen/cli msw
 bun add graphql zod typescript
 ```
 
@@ -27,15 +27,15 @@ Peers, all **required**:
 | `zod` | `>=4.6.5 <5` |
 | `typescript` | `^6.0.3 \|\| ^7.0.0` |
 
-The generated file imports `@nxgt/graphql-codegen-msw/runtime` at run time:
+The generated file imports `@softistx/graphql-codegen-msw/runtime` at run time:
 keep the package wherever the mocks run. A dev dependency is enough for tests
 and a development server; a production build that ships its mocks (a demo
-mode) needs it as a dependency. `@nxgt/graphql-validation`, which builds the
+mode) needs it as a dependency. `@softistx/graphql-validation`, which builds the
 refusals, comes with it, and `./runtime` re-exports what a function of your
 own builds with (`invalidInputError`, `fieldsError`, `fieldIssueOf`,
 `inputPath`, the types `Translate`, `FieldIssue`, `FieldError`): import them
-from `@nxgt/graphql-codegen-msw/runtime`. An application that also imports
-`@nxgt/graphql-validation` itself needs `^0.4.0`.
+from `@softistx/graphql-codegen-msw/runtime`. An application that also imports
+`@softistx/graphql-validation` itself needs `^0.4.0`.
 
 ## Setup
 
@@ -44,7 +44,7 @@ it, and `scalarSchemas` names the module holding a schema per custom scalar;
 drop either from the example when your schema has no `@constraint` or no
 custom scalar. Three outputs go in one folder: the client preset's files (its
 `graphql.ts` holds each operation's result and variables types), the Zod
-schemas `@nxgt/graphql-codegen-zod` writes (`zod.ts`), and the handlers
+schemas `@softistx/graphql-codegen-zod` writes (`zod.ts`), and the handlers
 (`msw.ts`).
 
 ```ts
@@ -58,11 +58,11 @@ const config: CodegenConfig = {
 		// The operations' types: the client preset...
 		'src/generated/': { preset: 'client' },
 		'src/generated/zod.ts': {
-			plugins: ['@nxgt/graphql-codegen-zod'],
-			config: { scalarSchemas: '@nxgt/graphql-scalars' },
+			plugins: ['@softistx/graphql-codegen-zod'],
+			config: { scalarSchemas: '@softistx/graphql-scalars' },
 		},
 		'src/generated/msw.ts': {
-			plugins: ['@nxgt/graphql-codegen-msw'],
+			plugins: ['@softistx/graphql-codegen-msw'],
 			config: {
 				endpoint: 'https://api.example.com/graphql',
 				schemasImport: './zod',
@@ -85,8 +85,8 @@ Without the client preset, `typescript-operations` writes the same types
 
 Where they come from: `generated/graphql/constraint.graphqls` is written by
 `bunx nxgt-graphql-validation typedefs --out` (see
-[`@nxgt/graphql-validation`](https://www.npmjs.com/package/@nxgt/graphql-validation)),
-and `@nxgt/graphql-scalars` is `bun add @nxgt/graphql-scalars`, which exports
+[`@softistx/graphql-validation`](https://www.npmjs.com/package/@softistx/graphql-validation)),
+and `@softistx/graphql-scalars` is `bun add @softistx/graphql-scalars`, which exports
 the `scalarSchemas` record codegen-zod reads.
 
 `schemasImport` and `typesImport` are written into the generated imports as
@@ -140,7 +140,7 @@ the variables as sent, not parsed.
 
 By default, the handler answers an invalid input with one 400 error that
 lists the refused fields, one per Zod issue: the shape of
-[`invalidInputError`](https://www.npmjs.com/package/@nxgt/graphql-validation),
+[`invalidInputError`](https://www.npmjs.com/package/@softistx/graphql-validation),
 for an API that answers invalid input that way.
 
 ```json
@@ -161,7 +161,7 @@ for an API that answers invalid input that way.
 The codes are `too-short`, `too-long`, `out-of-range`, `too-few`, `too-many`,
 `invalid-format` (a format or a pattern) and `invalid` (anything else, a
 prefix, suffix or substring included), under `validation.errors.`, with no
-params: `@nxgt/graphql-validation`'s `fieldIssueOf`, the mapping a server
+params: `@softistx/graphql-validation`'s `fieldIssueOf`, the mapping a server
 using it applies. Each message is its code, unless you name a translator:
 `translate: './i18n#translate'`.
 
@@ -172,7 +172,7 @@ answers it, whatever `invalidInput` is: status 400, one plain error per
 problem in graphql 17's wording, types named and "Did you mean …?" included,
 no `extensions` (except a value a `zodScalar` refuses, which carries the
 scalar's own `{ code: 'INVALID_SCALAR', scalar, reason }`, as
-[`@nxgt/graphql-scalars`](https://www.npmjs.com/package/@nxgt/graphql-scalars)
+[`@softistx/graphql-scalars`](https://www.npmjs.com/package/@softistx/graphql-scalars)
 puts it on the server). The generated file describes the input types from the
 schema for it. The few cases where the mock still differs are listed in
 [the handlers guide](./docs/guide/handlers.md#known-differences).
@@ -191,7 +191,7 @@ Any other invalid input, a constraint, gets the answer `invalidInput` picks:
 
 ```ts
 // src/mocks/invalid-input.ts, for invalidInput: '../mocks/invalid-input#invalidInput'
-import type { InvalidInput } from '@nxgt/graphql-codegen-msw/runtime';
+import type { InvalidInput } from '@softistx/graphql-codegen-msw/runtime';
 
 export const invalidInput: InvalidInput = (issues, operation) => ({
 	error: { message: `${operation.name}: ${issues[0]?.message}`, extensions: { code: 'INVALID' } },
@@ -208,7 +208,7 @@ Throw a `GraphQLError`, as your server's resolver would: the handler answers
 the highest status among them.
 
 ```ts
-import { errorResponse, fieldsError } from '@nxgt/graphql-codegen-msw/runtime';
+import { errorResponse, fieldsError } from '@softistx/graphql-codegen-msw/runtime';
 
 mockSignUpMutation(() => {
 	throw fieldsError('person.errors.duplicate', [{ path: 'person.email', code: 'person.errors.email-taken' }], { status: 409 });
@@ -295,11 +295,11 @@ Promise<Response>`; this package does not depend on `@nxgt/msw-graphql`.
 | Option | Type | Default | Effect |
 | --- | --- | --- | --- |
 | `endpoint` | `string` | required | where the client sends its operations, a URL or a path msw matches (`'*/graphql'`) |
-| `schemasImport` | `string` | required | the module `@nxgt/graphql-codegen-zod` writes, as the generated file imports it |
+| `schemasImport` | `string` | required | the module `@softistx/graphql-codegen-zod` writes, as the generated file imports it |
 | `typesImport` | `string` | required | the module exporting each operation's result and variables types: the client preset's `graphql.ts`, or `typescript-operations`' file |
 | `invalidInput` | `'invalid-input' \| 'bad-user-input' \| '<module>#<export>'` | `'invalid-input'` | how an invalid input is answered |
 | `translate` | `'<module>#<export>'` | none | a `Translate` for the default answer's messages |
-| `schemaPrefix` | `string` | `'z'` | as `@nxgt/graphql-codegen-zod`'s |
+| `schemaPrefix` | `string` | `'z'` | as `@softistx/graphql-codegen-zod`'s |
 | `namingConvention`, `typesPrefix`, `typesSuffix`, `dedupeOperationSuffix`, `omitOperationSuffix` | | | as the typescript plugins read them: set them at the root of the codegen config, for the three files alike |
 
 Each is detailed in [Handlers](docs/guide/handlers.md).
@@ -334,7 +334,7 @@ generated file's runtime is `./runtime`: `mockOperation`,
 `mockSubscription`, `invalidInputRefusal`, `badUserInputRefusal`, `errorResponse`,
 `isGraphQLError` and their types (`MockedSubscription`,
 `SubscriptionExecutor` among them), and, re-exported from
-`@nxgt/graphql-validation`, `invalidInputError`, `fieldsError`,
+`@softistx/graphql-validation`, `invalidInputError`, `fieldsError`,
 `fieldIssueOf`, `inputPath`, `Translate`, `FieldIssue` and `FieldError`.
 
 - [Documentation index](docs/README.md)

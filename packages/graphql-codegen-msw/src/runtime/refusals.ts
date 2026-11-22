@@ -3,7 +3,7 @@ import {
 	fieldIssueOf,
 	invalidInputError,
 	type Translate,
-} from '@nxgt/graphql-validation';
+} from '@softistx/graphql-validation';
 import { z } from 'zod';
 import type { AnyGraphQLError } from './response';
 
@@ -32,7 +32,7 @@ export type InvalidInput = (
 
 /**
  * The default answer: `invalidInputError`'s one 400 error, its `fields` the
- * issues in order through `fieldIssueOf` (`@nxgt/graphql-validation`'s),
+ * issues in order through `fieldIssueOf` (`@softistx/graphql-validation`'s),
  * each message `translate(code)`, or the code without a translator.
  */
 export function invalidInputRefusal(

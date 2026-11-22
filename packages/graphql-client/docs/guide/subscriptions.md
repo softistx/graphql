@@ -4,7 +4,7 @@
 result's `data`, typed from the document.
 
 ```ts
-import { createGraphQLClient } from '@nxgt/graphql-client';
+import { createGraphQLClient } from '@softistx/graphql-client';
 import { graphql } from './gql';
 
 const client = createGraphQLClient({ url: 'https://api.example.com/graphql' });
@@ -176,7 +176,7 @@ Every failure is one of the errors queries throw (see [Errors](errors.md)):
   HTTP 401 on connect.
 
 ```ts
-import { isApiError } from '@nxgt/graphql-client';
+import { isApiError } from '@softistx/graphql-client';
 
 try {
   for await (const { message } of client.subscribe(OnMessage, { room: 'r1' })) {

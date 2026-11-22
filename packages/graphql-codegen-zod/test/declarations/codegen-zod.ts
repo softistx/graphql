@@ -1,11 +1,11 @@
 // A codegen setup holding the plugin and its options behind exported values
 // whose types are inferred: a declaration build must name each one through
-// `@nxgt/graphql-codegen-zod` and its peers alone (TS2883 otherwise).
-import { type CodegenZodConfig, plugin } from '@nxgt/graphql-codegen-zod';
+// `@softistx/graphql-codegen-zod` and its peers alone (TS2883 otherwise).
+import { type CodegenZodConfig, plugin } from '@softistx/graphql-codegen-zod';
 import { buildSchema } from 'graphql';
 
 export const config = {
-	scalarSchemas: '@nxgt/graphql-scalars',
+	scalarSchemas: '@softistx/graphql-scalars',
 	zodScalars: { Money: './money#moneySchema' },
 } satisfies CodegenZodConfig;
 

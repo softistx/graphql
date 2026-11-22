@@ -1,6 +1,6 @@
 # Encoding scalars
 
-The `encoding` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `encoding` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share. Every scalar here is a string on both sides.
 
@@ -10,7 +10,7 @@ These scalars check the text; the resolver receives the string, not the bytes
 behind it. Decode where you need them:
 
 ```ts
-import { Base64Scalar } from '@nxgt/graphql-scalars';
+import { Base64Scalar } from '@softistx/graphql-scalars';
 
 const text = Base64Scalar.parseValue('aGk='); // 'aGk=', still a string
 const buffer = Buffer.from(text, 'base64'); // Node and Bun
@@ -30,7 +30,7 @@ Another hash (`md5`, `sha1`, `sha384`) or another encoding is a one-liner, see
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 export const MD5 = zodScalar(z.hash('md5'), { name: 'MD5' });
 ```
@@ -44,7 +44,7 @@ bytes), `YQ==`, `aGk=` and `a+b/`; refuses `aGk` (no padding), `aGk==`,
 the same byte as `YQ==`, so it is a second spelling of the same bytes.
 
 ```ts
-import { Base64Scalar } from '@nxgt/graphql-scalars';
+import { Base64Scalar } from '@softistx/graphql-scalars';
 
 Base64Scalar.parseValue('YQ=='); // 'YQ=='
 Base64Scalar.parseValue('YR==');
@@ -61,7 +61,7 @@ section 5): `-` and `_`, no padding, canonical spelling only. Accepts `''`,
 `a b` and `YR` (a second spelling of `YQ`).
 
 ```ts
-import { Base64URLScalar } from '@nxgt/graphql-scalars';
+import { Base64URLScalar } from '@softistx/graphql-scalars';
 
 Base64URLScalar.parseValue('a-b_'); // 'a-b_'
 Base64URLScalar.parseValue('YR');
@@ -78,7 +78,7 @@ strings). An odd length is fine (`abc`). Refuses `''`, a `0x` prefix, a space
 and a non-hex digit. For a digest of a known length use `SHA256` or `SHA512`.
 
 ```ts
-import { HexadecimalScalar } from '@nxgt/graphql-scalars';
+import { HexadecimalScalar } from '@softistx/graphql-scalars';
 
 HexadecimalScalar.parseValue('deadBEEF'); // 'deadBEEF'
 HexadecimalScalar.parseValue('');
@@ -100,7 +100,7 @@ checked, so `at+jwt` access tokens pass. Refuses `a.b.c`, `a.b`, four parts,
 a payload that is not a JSON object, and `''`.
 
 ```ts
-import { JWTScalar } from '@nxgt/graphql-scalars';
+import { JWTScalar } from '@softistx/graphql-scalars';
 
 const token =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
@@ -139,7 +139,7 @@ digits, in any case (mixed included), kept as sent. Refuses 63 or 65 digits, a
 non-hex digit, a SHA-512 length and `''`.
 
 ```ts
-import { SHA256Scalar } from '@nxgt/graphql-scalars';
+import { SHA256Scalar } from '@softistx/graphql-scalars';
 
 SHA256Scalar.parseValue('A'.repeat(64)); // 'AAAA…', case kept
 SHA256Scalar.parseValue('abc');
@@ -159,7 +159,7 @@ hexadecimal digits, in any case, kept as sent; compare it case-insensitively
 as for `SHA256`. Refuses 127 or 129 digits, a SHA-256 length and `''`.
 
 ```ts
-import { SHA512Scalar } from '@nxgt/graphql-scalars';
+import { SHA512Scalar } from '@softistx/graphql-scalars';
 
 SHA512Scalar.parseValue('f'.repeat(128)); // 'ffff…'
 SHA512Scalar.parseValue('a'.repeat(64));

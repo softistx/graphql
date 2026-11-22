@@ -1,6 +1,6 @@
 // An application's own scalars, behind exported values whose types are
 // inferred: a declaration build must be able to name each one through
-// `@nxgt/graphql-scalars` and its peers alone (TS2883 otherwise).
+// `@softistx/graphql-scalars` and its peers alone (TS2883 otherwise).
 import {
 	DateTimeScalar,
 	pickScalars,
@@ -9,7 +9,7 @@ import {
 	schemas,
 	urlSchema,
 	zodScalar,
-} from '@nxgt/graphql-scalars';
+} from '@softistx/graphql-scalars';
 import { z } from 'zod';
 
 export const Cents = zodScalar(

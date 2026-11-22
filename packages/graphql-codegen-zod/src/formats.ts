@@ -1,4 +1,4 @@
-import type { FormatSchemas } from '@nxgt/graphql-validation/codegen';
+import type { FormatSchemas } from '@softistx/graphql-validation/codegen';
 import type { CodegenZodConfig } from './config';
 import type { Imports } from './imports';
 import { importModule, moduleExport } from './modules';
@@ -55,7 +55,7 @@ export class FormatSources {
 				Array.isArray(loaded)
 			) {
 				throw new Error(
-					`@nxgt/graphql-codegen-zod: ${record} exports no formatSchemas record.`,
+					`@softistx/graphql-codegen-zod: ${record} exports no formatSchemas record.`,
 				);
 			}
 			for (const [key, schema] of Object.entries(loaded)) {
@@ -73,7 +73,7 @@ export class FormatSources {
 			const loaded = await load(option, module, outputFile);
 			if (!Object.hasOwn(loaded, exported)) {
 				throw new Error(
-					`@nxgt/graphql-codegen-zod: ${module} exports no ${exported} (${option}).`,
+					`@softistx/graphql-codegen-zod: ${module} exports no ${exported} (${option}).`,
 				);
 			}
 			schemas[name] = loaded[exported];
@@ -115,7 +115,7 @@ async function load(
 	} catch (error) {
 		const cause = error instanceof Error ? error.message : String(error);
 		throw new Error(
-			`@nxgt/graphql-codegen-zod: cannot load ${module} (${option}): ${cause}. The plugin checks your formats as withValidation does, so it must import them: point ${option} at a module graphql-codegen can load: a path relative to the generated file or a package, in JavaScript, or in TypeScript when codegen runs under Bun or tsx.`,
+			`@softistx/graphql-codegen-zod: cannot load ${module} (${option}): ${cause}. The plugin checks your formats as withValidation does, so it must import them: point ${option} at a module graphql-codegen can load: a path relative to the generated file or a package, in JavaScript, or in TypeScript when codegen runs under Bun or tsx.`,
 		);
 	}
 }

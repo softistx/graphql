@@ -1,7 +1,8 @@
 // An application's client, calls and error handling, behind exported values
 // whose types are inferred: a declaration build must be able to name each one
-// through `@nxgt/graphql-client` and its peers alone (TS2883 otherwise).
+// through `@softistx/graphql-client` and its peers alone (TS2883 otherwise).
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
+import { createHttpClient } from '@nxgt/httpyz';
 import {
 	ApiError,
 	type ApiErrorEntry,
@@ -38,8 +39,7 @@ import {
 	type UrlClientOptions,
 	type VariablesArgs,
 	type VariablesThen,
-} from '@nxgt/graphql-client';
-import { createHttpClient } from '@nxgt/httpyz';
+} from '@softistx/graphql-client';
 
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 

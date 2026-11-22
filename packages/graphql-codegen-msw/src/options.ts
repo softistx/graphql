@@ -1,7 +1,7 @@
 import type { CodegenMswConfig } from './config';
 
 /** The plugin's name, before each of its messages. */
-const NAME = '@nxgt/graphql-codegen-msw';
+const NAME = '@softistx/graphql-codegen-msw';
 
 /** How an invalid input is answered, as the config names it. */
 export type InvalidInputChoice =
@@ -38,7 +38,7 @@ export function checkedOptions(config: CodegenMswConfig): CheckedOptions {
 	const schemasImport = required(
 		config,
 		'schemasImport',
-		`point it at the file @nxgt/graphql-codegen-zod writes, as this file imports it, e.g. schemasImport: './zod'`,
+		`point it at the file @softistx/graphql-codegen-zod writes, as this file imports it, e.g. schemasImport: './zod'`,
 	);
 	const typesImport = required(
 		config,

@@ -61,7 +61,7 @@ function assertExact(
 		!Number.isSafeInteger(Number(literal.value))
 	)
 		throw new Error(
-			`@nxgt/graphql-codegen-zod: the default of ${where} holds ${literal.value}, which a JavaScript number cannot keep exact. Write it as a string, if its scalar takes one.`,
+			`@softistx/graphql-codegen-zod: the default of ${where} holds ${literal.value}, which a JavaScript number cannot keep exact. Write it as a string, if its scalar takes one.`,
 		);
 }
 

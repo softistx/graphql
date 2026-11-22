@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { scalarSchemas as fromScalars } from '@nxgt/graphql-scalars';
 import { scalarSchemas as fromZod } from '@nxgt/zod';
+import { scalarSchemas as fromScalars } from '@softistx/graphql-scalars';
 import { documents, generatedScalars, schema } from '../test/real-scalars';
 import { plugin } from './index';
 
@@ -64,7 +64,7 @@ const PROBES: unknown[] = [
 ];
 
 describe('scalarSchemas from @nxgt/zod, for a client', () => {
-	test('holds the same scalars as @nxgt/graphql-scalars', () => {
+	test('holds the same scalars as @softistx/graphql-scalars', () => {
 		expect(Object.keys(fromZod)).toEqual(Object.keys(fromScalars));
 	});
 
@@ -75,7 +75,7 @@ describe('scalarSchemas from @nxgt/zod, for a client', () => {
 		expect(untaken).toEqual([]);
 	});
 
-	test('takes, refuses and decodes every probe as @nxgt/graphql-scalars does', () => {
+	test('takes, refuses and decodes every probe as @softistx/graphql-scalars does', () => {
 		for (const name of Object.keys(
 			fromScalars,
 		) as (keyof typeof fromScalars)[]) {
@@ -101,7 +101,7 @@ describe('scalarSchemas from @nxgt/zod, for a client', () => {
 		);
 		expect(generated).toBe(
 			(await generatedScalars()).replace(
-				'from "@nxgt/graphql-scalars"',
+				'from "@softistx/graphql-scalars"',
 				'from "@nxgt/zod"',
 			),
 		);

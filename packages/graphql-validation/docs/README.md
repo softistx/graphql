@@ -1,4 +1,4 @@
-# @nxgt/graphql-validation documentation
+# @softistx/graphql-validation documentation
 
 ## Guides
 

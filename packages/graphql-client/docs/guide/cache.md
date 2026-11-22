@@ -6,7 +6,7 @@ updates the queries already shown, and a query whose result is already cached
 answers without a request.
 
 ```ts
-import { createGraphQLClient, normalizedCache } from '@nxgt/graphql-client';
+import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
 import possibleTypes from './gql/possible-types.json';
 
 const client = createGraphQLClient({
@@ -116,7 +116,7 @@ const config = {
 | `no-cache` | no | always | no |
 
 ```ts
-import { CacheMissError } from '@nxgt/graphql-client';
+import { CacheMissError } from '@softistx/graphql-client';
 
 await client.query(BookQuery, { id: '1' }, { fetchPolicy: 'network-only' });
 

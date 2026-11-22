@@ -36,7 +36,7 @@ query of thousands of aliases of `__typename`, which neither rule counts.
 With graphql-js, add the rules to the ones `validate` already runs:
 
 ```ts
-import { maxDepth, maxFields, maxListCost } from '@nxgt/graphql-validation';
+import { maxDepth, maxFields, maxListCost } from '@softistx/graphql-validation';
 import { parse, specifiedRules, validate } from 'graphql';
 
 const errors = validate(schema, parse(query), [
@@ -50,7 +50,7 @@ const errors = validate(schema, parse(query), [
 With graphql-yoga, in a plugin:
 
 ```ts
-import { maxDepth, maxFields, maxListCost } from '@nxgt/graphql-validation';
+import { maxDepth, maxFields, maxListCost } from '@softistx/graphql-validation';
 import { createYoga } from 'graphql-yoga';
 
 createYoga({

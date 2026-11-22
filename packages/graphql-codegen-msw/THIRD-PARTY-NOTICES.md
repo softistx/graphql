@@ -1,6 +1,6 @@
 # Third-party notices
 
-`@nxgt/graphql-codegen-msw` ports a few functions from the projects below, so
+`@softistx/graphql-codegen-msw` ports a few functions from the projects below, so
 that its mocks word a refused variable exactly as graphql-yoga on graphql 17
 does. Each ported file in `src/runtime/coercion/` (bundled into
 `dist/runtime/index.js`) starts with a `/*! … @license MIT */` header naming

@@ -141,7 +141,7 @@ function plain(reason: string | undefined): { reason: string } | undefined {
 
 /** Thrown on an input type whose `kind` this runtime does not know. */
 export const STALE_FILE =
-	'@nxgt/graphql-codegen-msw: the generated file was written by another version than the runtime; regenerate it';
+	'@softistx/graphql-codegen-msw: the generated file was written by another version than the runtime; regenerate it';
 
 function validateObject(
 	walk: Walk,

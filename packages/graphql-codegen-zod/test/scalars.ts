@@ -1,4 +1,4 @@
-// A scalarSchemas record, as @nxgt/graphql-scalars exports one.
+// A scalarSchemas record, as @softistx/graphql-scalars exports one.
 import { z } from 'zod';
 
 // DateTime is a codec, a string in and a Date out, as there.

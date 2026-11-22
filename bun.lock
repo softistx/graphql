@@ -13,8 +13,8 @@
       },
     },
     "packages/graphql-client": {
-      "name": "@nxgt/graphql-client",
-      "version": "0.7.0",
+      "name": "@softistx/graphql-client",
+      "version": "0.8.0",
       "dependencies": {
         "@graphql-typed-document-node/core": "^3.2.0",
         "@nxgt/httpyz": "^0.5.0",
@@ -42,17 +42,17 @@
       ],
     },
     "packages/graphql-codegen-msw": {
-      "name": "@nxgt/graphql-codegen-msw",
+      "name": "@softistx/graphql-codegen-msw",
       "version": "0.3.1",
       "dependencies": {
-        "@nxgt/graphql-validation": "workspace:^",
+        "@softistx/graphql-validation": "workspace:^",
         "change-case": "^5.4.4",
       },
       "devDependencies": {
         "@graphql-codegen/typescript": "6.1.2",
         "@graphql-codegen/typescript-operations": "6.1.10",
         "@mswjs/interceptors": "0.45.7",
-        "@nxgt/graphql-codegen-zod": "workspace:^",
+        "@softistx/graphql-codegen-zod": "workspace:^",
         "@types/bun": "^1.4.0",
         "graphql": "16.11.0",
         "msw": "3.0.3",
@@ -66,15 +66,15 @@
       },
     },
     "packages/graphql-codegen-zod": {
-      "name": "@nxgt/graphql-codegen-zod",
+      "name": "@softistx/graphql-codegen-zod",
       "version": "0.4.1",
       "dependencies": {
-        "@nxgt/graphql-validation": "workspace:^",
+        "@softistx/graphql-validation": "workspace:^",
         "change-case": "^5.4.4",
       },
       "devDependencies": {
-        "@nxgt/graphql-scalars": "workspace:^",
         "@nxgt/zod": "^0.2.0",
+        "@softistx/graphql-scalars": "workspace:^",
         "@types/bun": "^1.4.0",
         "graphql": "16.11.0",
         "zod": "4.6.5",
@@ -86,7 +86,7 @@
       },
     },
     "packages/graphql-scalars": {
-      "name": "@nxgt/graphql-scalars",
+      "name": "@softistx/graphql-scalars",
       "version": "0.7.1",
       "bin": {
         "nxgt-graphql-scalars": "./dist/cli.js",
@@ -107,7 +107,7 @@
       },
     },
     "packages/graphql-validation": {
-      "name": "@nxgt/graphql-validation",
+      "name": "@softistx/graphql-validation",
       "version": "0.9.0",
       "bin": {
         "nxgt-graphql-validation": "./dist/cli.js",
@@ -232,16 +232,6 @@
 
     "@mswjs/interceptors": ["@mswjs/interceptors@0.45.7", "", { "dependencies": { "@open-draft/until": "^3.0.1", "@types/debug": "^4.1.13", "debug": "^4.4.3", "is-node-process": "^1.2.0", "outvariant": "^1.4.3", "rettime": "^0.11.12" } }, "sha512-PPZQBiojRuy1jJQoUqbrJhoac47GC1GwRazDrYwwbE70zfqMkOY/5a+Du4hp3vlPUXLt/um4TMcmRabmooAkxw=="],
 
-    "@nxgt/graphql-client": ["@nxgt/graphql-client@workspace:packages/graphql-client"],
-
-    "@nxgt/graphql-codegen-msw": ["@nxgt/graphql-codegen-msw@workspace:packages/graphql-codegen-msw"],
-
-    "@nxgt/graphql-codegen-zod": ["@nxgt/graphql-codegen-zod@workspace:packages/graphql-codegen-zod"],
-
-    "@nxgt/graphql-scalars": ["@nxgt/graphql-scalars@workspace:packages/graphql-scalars"],
-
-    "@nxgt/graphql-validation": ["@nxgt/graphql-validation@workspace:packages/graphql-validation"],
-
     "@nxgt/httpyz": ["@nxgt/httpyz@0.5.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0" } }, "sha512-mEJofa6wB3s9FAPFlKO5FxHMIuZLTEIg3KafWMc7TDOBxy1LWKZiXI5O5LH7ISxgsCYoFekJlZe0fxlrPgQx8g=="],
 
     "@nxgt/zod": ["@nxgt/zod@0.2.0", "", { "peerDependencies": { "typescript": "^6.0.3 || ^7.0.0", "zod": ">=4.6.5 <5" } }, "sha512-+KwQg+aex1loT6CzeUT0s4WipC/dxemQota8oVft404NfBtopJY3Um9vlydctEdhV9T/RoP5+B9+CUpmcoiGXg=="],
@@ -249,6 +239,16 @@
     "@open-draft/until": ["@open-draft/until@3.0.1", "", {}, "sha512-s7/9ELP4aP9YZtW7RJaa0Xf3RISaRH9+EFN18FtykJYRHGNrl8f9ymvoNXzjhrjmftFvkQudtuDU9RYhk0xs3A=="],
 
     "@pnpm/deps.graph-sequencer": ["@pnpm/deps.graph-sequencer@1100.0.1", "", {}, "sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A=="],
+
+    "@softistx/graphql-client": ["@softistx/graphql-client@workspace:packages/graphql-client"],
+
+    "@softistx/graphql-codegen-msw": ["@softistx/graphql-codegen-msw@workspace:packages/graphql-codegen-msw"],
+
+    "@softistx/graphql-codegen-zod": ["@softistx/graphql-codegen-zod@workspace:packages/graphql-codegen-zod"],
+
+    "@softistx/graphql-scalars": ["@softistx/graphql-scalars@workspace:packages/graphql-scalars"],
+
+    "@softistx/graphql-validation": ["@softistx/graphql-validation@workspace:packages/graphql-validation"],
 
     "@testing-library/dom": ["@testing-library/dom@10.4.1", "", { "dependencies": { "@babel/code-frame": "^7.10.4", "@babel/runtime": "^7.12.5", "@types/aria-query": "^5.0.1", "aria-query": "5.3.0", "dom-accessibility-api": "^0.5.9", "lz-string": "^1.5.0", "picocolors": "1.1.1", "pretty-format": "^27.0.2" } }, "sha512-o4PXJQidqJl82ckFaXUeoAW+XysPLauYI43Abki5hABd853iMhitooc6znOnczgbTYmEP6U6/y1ZyKAIsvMKGg=="],
 

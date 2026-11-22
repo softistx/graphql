@@ -1,6 +1,6 @@
 # Date and time scalars
 
-The `date-time` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `date-time` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -35,7 +35,7 @@ every engine: `…00.123456789Z` comes back as `…00.123Z`. An instant outside
 -1) has no RFC 3339 form and is refused both ways.
 
 ```ts
-import { DateTimeScalar } from '@nxgt/graphql-scalars';
+import { DateTimeScalar } from '@softistx/graphql-scalars';
 
 const date = DateTimeScalar.parseValue('2024-03-10T12:00:00+02:00'); // Date
 DateTimeScalar.serialize(date); // '2024-03-10T10:00:00.000Z'
@@ -53,7 +53,7 @@ offset. Both are written canonically, in UTC to the millisecond. A resolver can
 return the string it read from a database as it is:
 
 ```ts
-import { DateTimeScalar } from '@nxgt/graphql-scalars';
+import { DateTimeScalar } from '@softistx/graphql-scalars';
 
 DateTimeScalar.serialize(new Date('2024-03-10T10:00:00.000Z')); // '2024-03-10T10:00:00.000Z'
 DateTimeScalar.serialize('2024-03-10T12:00:00+02:00'); // '2024-03-10T10:00:00.000Z'
@@ -80,7 +80,7 @@ in half the time zones. An impossible day (`2021-02-30`) is refused. If you
 need arithmetic, parse it yourself where the zone is known.
 
 ```ts
-import { DateScalar } from '@nxgt/graphql-scalars';
+import { DateScalar } from '@softistx/graphql-scalars';
 
 DateScalar.parseValue('2024-02-29'); // '2024-02-29'
 DateScalar.parseValue('2023-02-29');
@@ -99,7 +99,7 @@ It stays a string and is kept as sent; it is not converted to UTC. `-00:00` is
 refused, as for `DateTime`: write `+00:00` or `Z`.
 
 ```ts
-import { TimeScalar } from '@nxgt/graphql-scalars';
+import { TimeScalar } from '@softistx/graphql-scalars';
 
 TimeScalar.parseValue('10:15:30+02:00'); // '10:15:30+02:00'
 TimeScalar.parseValue('10:15:30');
@@ -118,7 +118,7 @@ A time of day with no offset: it names no instant until a date and a place are
 given. Use `Time` when the offset is part of the value.
 
 ```ts
-import { LocalTimeScalar } from '@nxgt/graphql-scalars';
+import { LocalTimeScalar } from '@softistx/graphql-scalars';
 
 LocalTimeScalar.parseValue('10:15'); // '10:15'
 LocalTimeScalar.parseValue('10:15:30Z');
@@ -136,7 +136,7 @@ A date and a time on the wall clock, with no offset. It stays a string, not a
 since `Z` would make it a `DateTime`.
 
 ```ts
-import { LocalDateTimeScalar } from '@nxgt/graphql-scalars';
+import { LocalDateTimeScalar } from '@softistx/graphql-scalars';
 
 LocalDateTimeScalar.parseValue('2024-03-10T10:15'); // '2024-03-10T10:15'
 LocalDateTimeScalar.parseValue('2024-03-10T10:15:30Z');
@@ -155,7 +155,7 @@ An ISO 8601 duration, kept as sent. It is not normalised: `PT90M` stays
 `PT90M`.
 
 ```ts
-import { DurationScalar } from '@nxgt/graphql-scalars';
+import { DurationScalar } from '@softistx/graphql-scalars';
 
 DurationScalar.parseValue('P1DT2H'); // 'P1DT2H'
 DurationScalar.parseValue('P1W2D');
@@ -173,7 +173,7 @@ place: it knows nothing of daylight saving, use `TimeZone` for that. `-00:00`
 is refused because no offset is written `+00:00`.
 
 ```ts
-import { UtcOffsetScalar } from '@nxgt/graphql-scalars';
+import { UtcOffsetScalar } from '@softistx/graphql-scalars';
 
 UtcOffsetScalar.parseValue('+05:30'); // '+05:30'
 UtcOffsetScalar.parseValue('-00:00');
@@ -207,7 +207,7 @@ word can be checked: a miscasing whose words still look like IANA words
 IANA name is refused on either.
 
 ```ts
-import { TimeZoneScalar } from '@nxgt/graphql-scalars';
+import { TimeZoneScalar } from '@softistx/graphql-scalars';
 
 TimeZoneScalar.parseValue('Asia/Kolkata'); // 'Asia/Kolkata'
 TimeZoneScalar.parseValue('europe/paris');
@@ -235,7 +235,7 @@ It serializes a `Date` or the milliseconds as an integer. An invalid `Date`
 number, a string and anything else.
 
 ```ts
-import { TimestampScalar } from '@nxgt/graphql-scalars';
+import { TimestampScalar } from '@softistx/graphql-scalars';
 
 const date = TimestampScalar.parseValue(1710065730000); // Date
 TimestampScalar.serialize(date); // 1710065730000

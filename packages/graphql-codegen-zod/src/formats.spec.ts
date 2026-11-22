@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { constraintTypeDefs, withValidation } from '@nxgt/graphql-validation';
+import {
+	constraintTypeDefs,
+	withValidation,
+} from '@softistx/graphql-validation';
 import { buildSchema, graphql } from 'graphql';
 import { formatSchemas } from '../test/formats';
 import * as generatedModule from '../test/generated';
@@ -167,12 +170,12 @@ describe("plugin, the application's formats", () => {
 		await expect(
 			generate('a: Int', { zodFormats: { slug: './sku' } }),
 		).rejects.toThrow(
-			`@nxgt/graphql-codegen-zod: zodFormats.slug is "./sku"; write it '<module>#<export>', e.g. './slug#slugSchema'.`,
+			`@softistx/graphql-codegen-zod: zodFormats.slug is "./sku"; write it '<module>#<export>', e.g. './slug#slugSchema'.`,
 		);
 		await expect(
 			generate('a: Int', { zodFormats: { slug: './sku#slugSchema' } }),
 		).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: ./sku exports no slugSchema (zodFormats.slug).',
+			'@softistx/graphql-codegen-zod: ./sku exports no slugSchema (zodFormats.slug).',
 		);
 	});
 
@@ -180,7 +183,7 @@ describe("plugin, the application's formats", () => {
 		await expect(
 			generate('a: Int', { formatSchemas: './nowhere' }),
 		).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: cannot load ./nowhere (formatSchemas): ',
+			'@softistx/graphql-codegen-zod: cannot load ./nowhere (formatSchemas): ',
 		);
 		await expect(
 			generate('a: Int', { zodFormats: { slug: './nowhere#slugSchema' } }),
@@ -193,7 +196,7 @@ describe("plugin, the application's formats", () => {
 		await expect(
 			generate('a: Int', { formatSchemas: './sku' }),
 		).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: ./sku exports no formatSchemas record.',
+			'@softistx/graphql-codegen-zod: ./sku exports no formatSchemas record.',
 		);
 	});
 

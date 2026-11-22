@@ -6,7 +6,7 @@ export type MockedKind = 'query' | 'mutation' | 'subscription';
 
 /**
  * The names the generated file uses: each type as `typescript-operations`
- * names it, each schema as `@nxgt/graphql-codegen-zod` names it (the type's
+ * names it, each schema as `@softistx/graphql-codegen-zod` names it (the type's
  * name behind `schemaPrefix`), and each handler `mock` and the operation's
  * converted name. Kept as codegen-zod's `naming.ts` (AGENTS.md lists the
  * copy): the spec generates both files and imports one from the other.
@@ -138,6 +138,6 @@ function caseNamed(spec: string): Case {
 	const fn = cases[module]?.[name];
 	if (fn) return fn;
 	throw new Error(
-		`@nxgt/graphql-codegen-msw: namingConvention "${spec}" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of ${Object.keys(cases['change-case-all'] ?? {}).join(', ')}.`,
+		`@softistx/graphql-codegen-msw: namingConvention "${spec}" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of ${Object.keys(cases['change-case-all'] ?? {}).join(', ')}.`,
 	);
 }

@@ -3,7 +3,7 @@
 How to create a client, run queries and mutations, and what each option does.
 
 ```ts
-import { createGraphQLClient } from '@nxgt/graphql-client';
+import { createGraphQLClient } from '@softistx/graphql-client';
 import { graphql } from './gql';
 
 const client = createGraphQLClient({ url: 'https://api.example.com/graphql' });
@@ -20,7 +20,7 @@ what the client preset writes: a `TypedDocumentNode`
 (`documentMode: 'string'`). Both carry the result and variables types.
 
 ```ts
-import type { GraphQLDocument } from '@nxgt/graphql-client';
+import type { GraphQLDocument } from '@softistx/graphql-client';
 
 // GraphQLDocument<TResult, TVariables> = DocumentTypeDecoration<TResult, TVariables>
 ```
@@ -38,7 +38,7 @@ Two shapes, never both.
 The client builds its own `@nxgt/httpyz` client, and accepts its options.
 
 ```ts
-import { createGraphQLClient } from '@nxgt/graphql-client';
+import { createGraphQLClient } from '@softistx/graphql-client';
 
 let token = 'abc';
 
@@ -88,7 +88,7 @@ const client = createGraphQLClient({
 ### Over an existing httpyz client
 
 ```ts
-import { createGraphQLClient } from '@nxgt/graphql-client';
+import { createGraphQLClient } from '@softistx/graphql-client';
 import { createHttpClient } from '@nxgt/httpyz';
 
 const http = createHttpClient({ baseUrl: 'https://api.example.com' });
@@ -107,7 +107,7 @@ recognised by name, never by class, so a timeout or a network failure is
 still an `ApiUnavailableError`.
 
 ```ts
-import type { GraphQLClient, GraphQLClientOptions } from '@nxgt/graphql-client';
+import type { GraphQLClient, GraphQLClientOptions } from '@softistx/graphql-client';
 ```
 
 ### The client's type follows `cache`
@@ -305,7 +305,7 @@ Off by default. Each mode sends a hash in place of the operation's text, so
 the server must be set up for it. The options are typed by two exports:
 
 ```ts
-import type { BatchOptions, PersistedQueries } from '@nxgt/graphql-client';
+import type { BatchOptions, PersistedQueries } from '@softistx/graphql-client';
 ```
 
 ### `documentId`: the client preset's hashes
@@ -439,7 +439,7 @@ lives as long as the page.
 
 ```ts
 import { Hono } from 'hono';
-import { createGraphQLClient } from '@nxgt/graphql-client';
+import { createGraphQLClient } from '@softistx/graphql-client';
 
 const app = new Hono();
 

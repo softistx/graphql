@@ -8,7 +8,7 @@ scalars](custom-scalars.md).
 
 ```ts
 import { graphql, GraphQLObjectType, GraphQLSchema } from 'graphql';
-import { DateTimeScalar } from '@nxgt/graphql-scalars';
+import { DateTimeScalar } from '@softistx/graphql-scalars';
 
 const schema = new GraphQLSchema({
   query: new GraphQLObjectType({
@@ -102,14 +102,14 @@ category pages name the exports and rules of each, and the SDL of
 `scalarTypeDefs` is a string, so an IDE's GraphQL plugin, which reads `.graphql`
 files, reports `Unknown type "DateTime"`, and so does a server that scans
 files. The package ships the SDL of every scalar as
-`node_modules/@nxgt/graphql-scalars/graphql/scalars.graphqls`, exactly what
+`node_modules/@softistx/graphql-scalars/graphql/scalars.graphqls`, exactly what
 `nxgt-graphql-scalars typedefs` prints, and a spec fails when it drifts from
 `scalarTypeDefs`. List it in `graphql.config.yml`:
 
 ```yaml
 schema:
   - src/**/*.graphql
-  - node_modules/@nxgt/graphql-scalars/graphql/scalars.graphqls
+  - node_modules/@softistx/graphql-scalars/graphql/scalars.graphqls
 ```
 
 If your IDE does not index `node_modules`, or you want the file committed with
@@ -156,7 +156,7 @@ whole, so every scalar a resolver names is declared. To declare only some, use
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { scalarTypeDefs, scalarResolvers } from '@nxgt/graphql-scalars';
+import { scalarTypeDefs, scalarResolvers } from '@softistx/graphql-scalars';
 
 export const schema = createSchema({
   typeDefs: /* GraphQL */ `
@@ -193,7 +193,7 @@ in its SDL.
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('UUID', 'EmailAddress');
 
@@ -240,7 +240,7 @@ category's page (`dateTimeSchema` is a codec between the wire string and a
 
 ```ts
 import { z } from 'zod';
-import { emailAddressSchema, schemas } from '@nxgt/graphql-scalars';
+import { emailAddressSchema, schemas } from '@softistx/graphql-scalars';
 
 emailAddressSchema.parse('ada@example.com'); // 'ada@example.com'
 
@@ -277,7 +277,7 @@ returns, not a type rebuilt from its config (`toConfig()`,
 
 ```ts
 import { z } from 'zod';
-import { scalarSchemas } from '@nxgt/graphql-scalars';
+import { scalarSchemas } from '@softistx/graphql-scalars';
 
 const Event = z.object({
   id: scalarSchemas.UUID,
@@ -297,7 +297,7 @@ the generated types are the real ones.
 ```ts
 // codegen.ts
 import type { CodegenConfig } from '@graphql-codegen/cli';
-import { clientCodegenScalars, codegenScalars } from '@nxgt/graphql-scalars';
+import { clientCodegenScalars, codegenScalars } from '@softistx/graphql-scalars';
 
 const config: CodegenConfig = {
   schema: 'src/schema.graphqls',
@@ -346,16 +346,16 @@ it crosses the wire, the `z.input`. `input` is a variable: the `z.input`, plus
 `Date` where the scalar takes a `Date`'s JSON form. A `Date` variable
 serializes to an ISO string, so `DateTime` takes `string | Date`.
 
-A client that decodes with `@nxgt/graphql-codegen-zod` gets its `Date` from
+A client that decodes with `@softistx/graphql-codegen-zod` gets its `Date` from
 the Zod schemas. The plain `typescript-operations` types stay wire types.
 
 `codegen.ts` runs on Node or Bun and imports the package root. That loads
 `graphql`, `zod` and `@nxgt/zod` (a dependency of this package). A client
-project that does not otherwise use `@nxgt/graphql-scalars` installs it and
+project that does not otherwise use `@softistx/graphql-scalars` installs it and
 `zod` as dev dependencies:
 
 ```sh
-bun add -d @nxgt/graphql-scalars zod
+bun add -d @softistx/graphql-scalars zod
 ```
 
 A codegen project already has `graphql` and `typescript`, which are peers too
@@ -367,7 +367,7 @@ Spread the map and add yours. A scalar you leave out is `any` in the output,
 as graphql-codegen does for any unknown scalar.
 
 ```ts
-import { codegenScalars } from '@nxgt/graphql-scalars';
+import { codegenScalars } from '@softistx/graphql-scalars';
 
 const scalars = {
   ...codegenScalars,

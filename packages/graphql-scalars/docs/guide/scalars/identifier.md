@@ -1,6 +1,6 @@
 # Identifier scalars
 
-The `identifier` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `identifier` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -24,7 +24,7 @@ Another version (`v1`, `v5`, …) or a hash variant is a one-liner with
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 export const UUIDv5 = zodScalar(z.uuid({ version: 'v5' }), { name: 'UUIDv5' });
 ```
@@ -42,7 +42,7 @@ or the nil or the max UUID. `uuidSchema` is a `z.ZodCustomStringFormat<'uuid'>`;
 its issue keeps `format: 'uuid'`.
 
 ```ts
-import { UUIDScalar } from '@nxgt/graphql-scalars';
+import { UUIDScalar } from '@softistx/graphql-scalars';
 
 UUIDScalar.parseValue('550e8400-e29b-41d4-a716-446655440000');
 UUIDScalar.parseValue('FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF'); // the max UUID
@@ -59,7 +59,7 @@ Export `UUIDv4Scalar`, schema `uuidv4Schema`. A string on both sides. Accepts
 `z.uuidv4()`.
 
 ```ts
-import { UUIDv4Scalar } from '@nxgt/graphql-scalars';
+import { UUIDv4Scalar } from '@softistx/graphql-scalars';
 
 UUIDv4Scalar.parseValue('123e4567-e89b-42d3-a456-426614174000');
 UUIDv4Scalar.parseValue('123e4567-e89b-12d3-a456-426614174000');
@@ -73,7 +73,7 @@ Export `UUIDv7Scalar`, schema `uuidv7Schema`. A string on both sides. Accepts
 (`017f22e2-79b0-7cc3-c8c4-dc0c0c07398f`). It is `z.uuidv7()`.
 
 ```ts
-import { UUIDv7Scalar } from '@nxgt/graphql-scalars';
+import { UUIDv7Scalar } from '@softistx/graphql-scalars';
 
 UUIDv7Scalar.parseValue('017f22e2-79b0-7cc3-98c4-dc0c0c07398f');
 UUIDv7Scalar.parseValue('123e4567-e89b-42d3-a456-426614174000');
@@ -91,7 +91,7 @@ Accepts `123e4567-e89b-12d3-a456-426614174000`,
 `z.guid()`.
 
 ```ts
-import { GUIDScalar } from '@nxgt/graphql-scalars';
+import { GUIDScalar } from '@softistx/graphql-scalars';
 
 GUIDScalar.parseValue('ABCDEF01-2345-6789-ABCD-EF0123456789');
 GUIDScalar.parseValue('{123e4567-e89b-12d3-a456-426614174000}');
@@ -107,7 +107,7 @@ above 7, an `I`, `L`, `O` or `U`, and a wrong length. It is `z.ulid()`; the case
 is kept.
 
 ```ts
-import { ULIDScalar } from '@nxgt/graphql-scalars';
+import { ULIDScalar } from '@softistx/graphql-scalars';
 
 ULIDScalar.parseValue('01arz3ndektsv4rrffq69g5fav'); // returned as sent
 ULIDScalar.parseValue('81ARZ3NDEKTSV4RRFFQ69G5FAV');
@@ -126,7 +126,7 @@ digits and so lets `1abc` through; `cuid2Schema` adds the leading letter and the
 length bounds.
 
 ```ts
-import { Cuid2Scalar } from '@nxgt/graphql-scalars';
+import { Cuid2Scalar } from '@softistx/graphql-scalars';
 
 Cuid2Scalar.parseValue('tz4a98xxat96iws9zmbrgj3a');
 Cuid2Scalar.parseValue('1abc');
@@ -142,7 +142,7 @@ An id made with a custom size or alphabet needs a `zodScalar` of your own. It is
 `z.nanoid()`.
 
 ```ts
-import { NanoIDScalar } from '@nxgt/graphql-scalars';
+import { NanoIDScalar } from '@softistx/graphql-scalars';
 
 NanoIDScalar.parseValue('V1StGXR8_Z5jdHi6B-myT');
 NanoIDScalar.parseValue('V1StGXR8_Z5jdHi6B-my');
@@ -157,7 +157,7 @@ Accepts `0ujtsYcgvSTl8PAuAdqWYSMnLOv`; refuses 26 or 28 characters, any other
 character, and a value past the maximum (`aWgEPTl1tmebfsQzFP4bxwgy80W`).
 
 ```ts
-import { KSUIDScalar } from '@nxgt/graphql-scalars';
+import { KSUIDScalar } from '@softistx/graphql-scalars';
 
 KSUIDScalar.parseValue('0ujtsYcgvSTl8PAuAdqWYSMnLOv');
 KSUIDScalar.parseValue('0ujtsYcgvSTl8PAuAdqWYSMnLO');
@@ -174,7 +174,7 @@ character other than `0` or `g` (`9m4e2mr0ui3e8a215n4h`), a `w` to `z` and a
 wrong length.
 
 ```ts
-import { XIDScalar } from '@nxgt/graphql-scalars';
+import { XIDScalar } from '@softistx/graphql-scalars';
 
 XIDScalar.parseValue('9m4e2mr0ui3e8a215n4g');
 XIDScalar.parseValue('9m4e2mr0ui3e8a215n4w');
@@ -192,7 +192,7 @@ It is a string on both sides: map it to your driver's `ObjectId` in the
 resolver.
 
 ```ts
-import { ObjectIDScalar } from '@nxgt/graphql-scalars';
+import { ObjectIDScalar } from '@softistx/graphql-scalars';
 
 ObjectIDScalar.parseValue('507f1f77bcf86cd799439011');
 ObjectIDScalar.parseValue('507f1f77bcf86cd79943901');
@@ -223,7 +223,7 @@ refuses a wrong check digit (`0306406153`, `9780306406158`), a lower-case `x`
 length. A client that shows hyphens strips them before it sends.
 
 ```ts
-import { ISBNScalar } from '@nxgt/graphql-scalars';
+import { ISBNScalar } from '@softistx/graphql-scalars';
 
 ISBNScalar.parseValue('9780306406157');
 ISBNScalar.parseValue('978-0-306-40615-7');
@@ -239,7 +239,7 @@ the `v` prefix (`v1.2.3`), a missing part (`1.2`), a leading zero (`01.2.3`,
 `1.2.3-01`), an empty pre-release or build (`1.2.3-`, `1.2.3+`) and a space.
 
 ```ts
-import { SemVerScalar } from '@nxgt/graphql-scalars';
+import { SemVerScalar } from '@softistx/graphql-scalars';
 
 SemVerScalar.parseValue('1.0.0-rc.1+build.5');
 SemVerScalar.parseValue('v1.2.3');
@@ -250,7 +250,7 @@ SemVerScalar.parseValue('v1.2.3');
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('UUIDv7', 'SemVer', 'ISBN');
 

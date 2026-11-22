@@ -14,14 +14,15 @@ are public.
 
 | package | what it is |
 | --- | --- |
-| `@nxgt/graphql-scalars` | GraphQL scalars whose every crossing is checked by one Zod schema: `zodScalar(schema, { name })` and the scalars built on it, by category (one page each under `docs/guide/scalars/`), with `scalarTypeDefs` and `scalarResolvers` for a schema-first server, `pickScalars(...names)` for some of them, `graphql/scalars.graphqls` and the `nxgt-graphql-scalars typedefs` bin for IDEs and servers that scan `.graphql(s)` files, each schema (`dateTimeSchema`, `schemas.dateTime`, or `scalarSchemas.DateTime` by GraphQL name, read by `@nxgt/graphql-codegen-zod`) for use outside GraphQL, an input refusal carrying `extensions` `{ code: 'INVALID_SCALAR', scalar, reason }` (type `InvalidScalarExtensions`; output refusals none), and graphql-codegen's `scalars` config (`codegenScalars` for a server, `clientCodegenScalars` for a client). Depends on `@nxgt/zod`, which holds every schema; peers: `graphql`, `zod`, `typescript` |
-| `@nxgt/graphql-validation` | `@constraint` on arguments and input fields (graphql-constraint-directive's arguments minus `uniqueTypeName`), each checked by a Zod schema built from the directives: `constraintTypeDefs`, `withValidation(schema, { formats? })` (the application's own formats, a record of Zod string schemas), `validated(schema | (context, info) => schema, resolver)` for what a directive cannot say, `badUserInput(where, zodError)`. One `BAD_USER_INPUT` error whose `extensions.issues` carry the path, the refusing rule and its declared value. For an API that answers invalid input as one 400 error with a list of fields, `invalidInputError(issues, { translate })`, `fieldsError(code, issues, { status, params })` and `inputPath(path)` build that shape by hand, `fieldIssueOf(zodIssue)` maps a Zod issue to one of its fields (a code from `FIELD_CODES`, no params), and `invalidInputOf(error, { translate })` converts a `BAD_USER_INPUT` refusal (direct or wrapped) into `invalidInputError`, with the declared bound as `params`. `maxDepth({ depth, ignoreIntrospection? })` and `maxListCost({ budget, defaultFirst, sizeArguments?, ignoreIntrospection? })` and `maxFields({ limit, ignoreIntrospection? })` are graphql-js validation rules (also graphql-yoga's `addValidationRule`) refusing a query nested too deep, whose list-weighted cost is over a budget, or that selects too many fields (`QUERY_TOO_DEEP`, `QUERY_TOO_COSTLY`, `QUERY_TOO_WIDE`). Ships `graphql/constraint.graphqls` and the bin `nxgt-graphql-validation typedefs [--out [<file>]]` for IDEs. Peers: `graphql`, `zod`, `typescript` |
-| `@nxgt/graphql-codegen-zod` | A graphql-codegen plugin writing Zod schemas and their types from the SDL: enums, input types, each field's arguments (`z.output`, what the resolver receives), each named operation's variables (`z.input`, what a client sends), each object type, interface and union (`z.output`, what a resolver returns), and each named operation's result and fragment (`z.output`, what the response holds), with every `@constraint` through `@nxgt/graphql-validation/codegen`. Schemas `zSignUpInput`, types named as the typescript plugins name them. Custom scalars from a `scalarSchemas` record or `zodScalars`; the application's own formats from a `formatSchemas` record or `zodFormats`, imported and chained on (`formatSchemas.slug.max(40)`). The `./naming` subpath exports only `variablesSchemaName(config, operationName, operationKind)` (and the types `NamingConfig`, `OperationKind`): the name the plugin writes for an operation's variables schema, for a companion plugin. Depends on `@nxgt/graphql-validation`; peers `graphql`, `zod`, `typescript` |
-| `@nxgt/graphql-client` | A typed GraphQL client for the client preset's documents (`TypedDocumentNode` or `TypedDocumentString`), built on `@nxgt/httpyz`: `createGraphQLClient({ url, …httpyz options } \| { http, path })`, `query` and `mutate` returning `data`, `execute` (either, from the document), a per-call `onResponse(response)` to read the HTTP response headers, typed errors (`ApiError` with the first error's whole `extensions`, its `ApiErrorExtensions` augmentable, and a failure `status`; `ApiStatusError` with `statusText`; `ApiUnavailableError`), an awaitable `onUnauthenticated` hook (after httpyz's refresh for an HTTP 401, directly for a GraphQL-level 401, once per caller), identical queries in flight shared, persisted queries (`persisted: { mode: 'documentId' \| 'apq' }`), query batching (`batch: { max, wait }`), `subscribe` over SSE (graphql-sse distinct connections mode, never retried nor reconnected) and an optional browser-side normalized cache (`cache: normalizedCache({ possibleTypes, keys, onError })`, `fetchPolicy`, `client.cache`, typed `GraphQLCache` or `undefined` from the options, with `read`, `write`, `watch`, `readFragment`, `watchFragment`, `evict`, `modify`, `reset`). A mutation is never retried. React 19 bindings on the `./react` subpath (`GraphQLProvider`, `useClient`, `useQuery`, `useMutation`, `useSubscription`, `useFragment`). Published on npm. Depends on `@nxgt/httpyz`, `@graphql-typed-document-node/core`; peers `graphql`, `typescript`, optional `react` and `@types/react` (`^19.0.0`) |
-| `@nxgt/graphql-codegen-msw` | A graphql-codegen plugin writing one typed msw 3 handler per named query and mutation, `mock<Operation>(resolver, options?)` on `graphql.link(endpoint)`, and per named subscription `mock<Name>Subscription(execute, options?)`, an `http.post` handler that hands a POST with `Accept: text/event-stream` to an executor (`SubscriptionExecutor`, `@nxgt/msw-graphql`'s `createExecutor`), variables checked the same way: msw's own resolver, `variables` and `data` typed from `typesImport` (the client preset's or typescript-operations' types), the variables checked first with codegen-zod's `z<Operation>Variables` (`schemasImport`). An invalid input is answered without calling the resolver: a value graphql-yoga refuses while coercing the variables as graphql-yoga answers it (400, plain errors in graphql 17's words, from the input types the plugin reads in the schema), whatever `invalidInput` is; a constraint by default for an API that answers invalid input as one 400 error with a list of fields (`invalidInputError`, `translate` optional), `invalidInput: 'bad-user-input'` as `withValidation`'s `BAD_USER_INPUT`, or `'<module>#<export>'`. The generated file's runtime is the `./runtime` subpath (`mockOperation`, `mockSubscription`, `invalidInputRefusal`, `badUserInputRefusal`, `errorResponse`, `isGraphQLError`, the internal `InputTypes` and `InputType`), which re-exports graphql-validation's `invalidInputError`, `fieldsError`, `fieldIssueOf`, `inputPath` and the types `Translate`, `FieldIssue`, `FieldError`. Published on npm. Depends on `@nxgt/graphql-validation`, `change-case`; peers `msw` (`^3.0.3`), `graphql`, `zod`, `typescript` |
+| `@softistx/graphql-scalars` | GraphQL scalars whose every crossing is checked by one Zod schema: `zodScalar(schema, { name })` and the scalars built on it, by category (one page each under `docs/guide/scalars/`), with `scalarTypeDefs` and `scalarResolvers` for a schema-first server, `pickScalars(...names)` for some of them, `graphql/scalars.graphqls` and the `nxgt-graphql-scalars typedefs` bin for IDEs and servers that scan `.graphql(s)` files, each schema (`dateTimeSchema`, `schemas.dateTime`, or `scalarSchemas.DateTime` by GraphQL name, read by `@softistx/graphql-codegen-zod`) for use outside GraphQL, an input refusal carrying `extensions` `{ code: 'INVALID_SCALAR', scalar, reason }` (type `InvalidScalarExtensions`; output refusals none), and graphql-codegen's `scalars` config (`codegenScalars` for a server, `clientCodegenScalars` for a client). Depends on `@nxgt/zod`, which holds every schema; peers: `graphql`, `zod`, `typescript` |
+| `@softistx/graphql-validation` | `@constraint` on arguments and input fields (graphql-constraint-directive's arguments minus `uniqueTypeName`), each checked by a Zod schema built from the directives: `constraintTypeDefs`, `withValidation(schema, { formats? })` (the application's own formats, a record of Zod string schemas), `validated(schema | (context, info) => schema, resolver)` for what a directive cannot say, `badUserInput(where, zodError)`. One `BAD_USER_INPUT` error whose `extensions.issues` carry the path, the refusing rule and its declared value. For an API that answers invalid input as one 400 error with a list of fields, `invalidInputError(issues, { translate })`, `fieldsError(code, issues, { status, params })` and `inputPath(path)` build that shape by hand, `fieldIssueOf(zodIssue)` maps a Zod issue to one of its fields (a code from `FIELD_CODES`, no params), and `invalidInputOf(error, { translate })` converts a `BAD_USER_INPUT` refusal (direct or wrapped) into `invalidInputError`, with the declared bound as `params`. `maxDepth({ depth, ignoreIntrospection? })` and `maxListCost({ budget, defaultFirst, sizeArguments?, ignoreIntrospection? })` and `maxFields({ limit, ignoreIntrospection? })` are graphql-js validation rules (also graphql-yoga's `addValidationRule`) refusing a query nested too deep, whose list-weighted cost is over a budget, or that selects too many fields (`QUERY_TOO_DEEP`, `QUERY_TOO_COSTLY`, `QUERY_TOO_WIDE`). Ships `graphql/constraint.graphqls` and the bin `nxgt-graphql-validation typedefs [--out [<file>]]` for IDEs. Peers: `graphql`, `zod`, `typescript` |
+| `@softistx/graphql-codegen-zod` | A graphql-codegen plugin writing Zod schemas and their types from the SDL: enums, input types, each field's arguments (`z.output`, what the resolver receives), each named operation's variables (`z.input`, what a client sends), each object type, interface and union (`z.output`, what a resolver returns), and each named operation's result and fragment (`z.output`, what the response holds), with every `@constraint` through `@softistx/graphql-validation/codegen`. Schemas `zSignUpInput`, types named as the typescript plugins name them. Custom scalars from a `scalarSchemas` record or `zodScalars`; the application's own formats from a `formatSchemas` record or `zodFormats`, imported and chained on (`formatSchemas.slug.max(40)`). The `./naming` subpath exports only `variablesSchemaName(config, operationName, operationKind)` (and the types `NamingConfig`, `OperationKind`): the name the plugin writes for an operation's variables schema, for a companion plugin. Depends on `@softistx/graphql-validation`; peers `graphql`, `zod`, `typescript` |
+| `@softistx/graphql-client` | A typed GraphQL client for the client preset's documents (`TypedDocumentNode` or `TypedDocumentString`), built on `@nxgt/httpyz`: `createGraphQLClient({ url, …httpyz options } \| { http, path })`, `query` and `mutate` returning `data`, `execute` (either, from the document), a per-call `onResponse(response)` to read the HTTP response headers, typed errors (`ApiError` with the first error's whole `extensions`, its `ApiErrorExtensions` augmentable, and a failure `status`; `ApiStatusError` with `statusText`; `ApiUnavailableError`), an awaitable `onUnauthenticated` hook (after httpyz's refresh for an HTTP 401, directly for a GraphQL-level 401, once per caller), identical queries in flight shared, persisted queries (`persisted: { mode: 'documentId' \| 'apq' }`), query batching (`batch: { max, wait }`), `subscribe` over SSE (graphql-sse distinct connections mode, never retried nor reconnected) and an optional browser-side normalized cache (`cache: normalizedCache({ possibleTypes, keys, onError })`, `fetchPolicy`, `client.cache`, typed `GraphQLCache` or `undefined` from the options, with `read`, `write`, `watch`, `readFragment`, `watchFragment`, `evict`, `modify`, `reset`). A mutation is never retried. React 19 bindings on the `./react` subpath (`GraphQLProvider`, `useClient`, `useQuery`, `useMutation`, `useSubscription`, `useFragment`). Published on npm. Depends on `@nxgt/httpyz`, `@graphql-typed-document-node/core`; peers `graphql`, `typescript`, optional `react` and `@types/react` (`^19.0.0`) |
+| `@softistx/graphql-codegen-msw` | A graphql-codegen plugin writing one typed msw 3 handler per named query and mutation, `mock<Operation>(resolver, options?)` on `graphql.link(endpoint)`, and per named subscription `mock<Name>Subscription(execute, options?)`, an `http.post` handler that hands a POST with `Accept: text/event-stream` to an executor (`SubscriptionExecutor`, `@nxgt/msw-graphql`'s `createExecutor`), variables checked the same way: msw's own resolver, `variables` and `data` typed from `typesImport` (the client preset's or typescript-operations' types), the variables checked first with codegen-zod's `z<Operation>Variables` (`schemasImport`). An invalid input is answered without calling the resolver: a value graphql-yoga refuses while coercing the variables as graphql-yoga answers it (400, plain errors in graphql 17's words, from the input types the plugin reads in the schema), whatever `invalidInput` is; a constraint by default for an API that answers invalid input as one 400 error with a list of fields (`invalidInputError`, `translate` optional), `invalidInput: 'bad-user-input'` as `withValidation`'s `BAD_USER_INPUT`, or `'<module>#<export>'`. The generated file's runtime is the `./runtime` subpath (`mockOperation`, `mockSubscription`, `invalidInputRefusal`, `badUserInputRefusal`, `errorResponse`, `isGraphQLError`, the internal `InputTypes` and `InputType`), which re-exports graphql-validation's `invalidInputError`, `fieldsError`, `fieldIssueOf`, `inputPath` and the types `Translate`, `FieldIssue`, `FieldError`. Published on npm. Depends on `@softistx/graphql-validation`, `change-case`; peers `msw` (`^3.0.3`), `graphql`, `zod`, `typescript` |
 
-A package here is named `@nxgt/graphql-<what>`: the `@nxgt` scope is shared
-by every nxgt repository, and `scalars` alone would not say what it is for.
+A package here is named `@softistx/graphql-<what>`: the `@softistx` scope is shared
+by every in-house package (the legacy `@nxgt` names are no longer published),
+and `scalars` alone would not say what it is for.
 
 It is **Bun-first**: ESM, tested with `bun test`, no Bun-only API in the
 library.
@@ -100,23 +101,23 @@ json, ...), live in `@nxgt/zod` (softistx/nxgt-zod, `packages/zod`).
 
 ## Layering
 
-`@nxgt/graphql-scalars` depends at runtime on `@nxgt/zod` only, by an npm
+`@softistx/graphql-scalars` depends at runtime on `@nxgt/zod` only, by an npm
 range (`^0.1.3`: another repository, so never `workspace:`), for its schemas;
 `@nxgt/zod` peers the same `zod` range, so an application holds one `zod`.
-`@nxgt/graphql-validation` depends on nothing at runtime. Neither depends on
-the other. `@nxgt/graphql-codegen-zod` depends on
-`@nxgt/graphql-validation` (its `./codegen` subpath) and `change-case` (the
+`@softistx/graphql-validation` depends on nothing at runtime. Neither depends on
+the other. `@softistx/graphql-codegen-zod` depends on
+`@softistx/graphql-validation` (its `./codegen` subpath) and `change-case` (the
 typescript plugins' PascalCase), never on scalars: it imports a scalar record
 by the module name its config gives; `graphql` and `zod` are peers, each pinned
 exactly as a devDependency at the oldest end of its range
 (`graphql` `16.11.0`, `zod` `4.6.5`). `zod`'s range, `>=4.6.5 <5`, is
 nxgt-data's (`@nxgt/mongo`, `@nxgt/redis`): one range is one zod in an
 application's tree. Siblings, when there are some, depend on each other by
-`workspace:^`. `@nxgt/graphql-client` sits on `@nxgt/httpyz` and depends on no
-sibling package. `@nxgt/graphql-codegen-msw` depends on `@nxgt/graphql-validation` (its
+`workspace:^`. `@softistx/graphql-client` sits on `@nxgt/httpyz` and depends on no
+sibling package. `@softistx/graphql-codegen-msw` depends on `@softistx/graphql-validation` (its
 root: the refusals the generated file answers with) and `change-case`; `msw`
 is a peer, pinned as a devDependency at the oldest end of its range (`3.0.3`),
-and `@nxgt/graphql-codegen-zod` a devDependency only: the generated file
+and `@softistx/graphql-codegen-zod` a devDependency only: the generated file
 imports codegen-zod's output by the path its config gives, never the plugin.
 
 ## Invariants
@@ -127,7 +128,7 @@ that weakens one is a breaking change, even when every spec stays green.
 - **`scalarSchemas` is a contract with code generators.** Its name, its keys
   (the GraphQL names, as `scalarResolvers`'), and each entry being the very
   schema the scalar checks, typed exactly, are read by
-  `@nxgt/graphql-codegen-zod`'s generated code (`typeof scalarSchemas.X`).
+  `@softistx/graphql-codegen-zod`'s generated code (`typeof scalarSchemas.X`).
   It is derived from each scalar's `.schema`, so a new scalar joins it with
   no step of its own; `scalar-schemas.spec.ts` pins all three, and that it is
   `@nxgt/zod`'s `scalarSchemas` entry for entry (`===`, same keys, same
@@ -241,9 +242,9 @@ that weakens one is a breaking change, even when every spec stays green.
   alias is kept as sent, a value's alias too (`en-u-ca-islamicc`,
   `en-u-kb-yes`). Measured identical on Node and Bun over 118 tags.
 
-## @nxgt/graphql-validation
+## @softistx/graphql-validation
 
-The sections above are `@nxgt/graphql-scalars`'; this one is the validation
+The sections above are `@softistx/graphql-scalars`'; this one is the validation
 package's, laid out the same way for growth: a new rule or format is a file.
 
 ### Layout
@@ -275,7 +276,7 @@ packages/graphql-validation/src/
                            rule: registry.spec.ts only scans
                            rules/ and formats/
   typedefs-command.ts      the bin's `typedefs` command; cli.ts is the bin itself
-  codegen.ts               the `./codegen` subpath, for @nxgt/graphql-codegen-zod
+  codegen.ts               the `./codegen` subpath, for @softistx/graphql-codegen-zod
   registry.spec.ts         the guards below
   rules/                   one @constraint argument per file: `<argument>Rule`
     rule.ts                Rule, defineRule, literal
@@ -450,7 +451,7 @@ packages/graphql-validation/graphql/constraint.graphqls   shipped, generated: `b
   size), `invalid-format` (a named format or a pattern only), `invalid`
   (anything else, a `startsWith`, `endsWith` or `includes` included). No
   params. `FIELD_CODES` holds them. Changing a code, or the issue a code is
-  given for, is a breaking change here and in `@nxgt/graphql-codegen-msw`,
+  given for, is a breaking change here and in `@softistx/graphql-codegen-msw`,
   whose default refusal applies it; adding params later is an addition.
   `inputPath` takes any `PropertyKey[]` (a Zod path as it is), a symbol
   written as `String(key)`.
@@ -460,7 +461,7 @@ packages/graphql-validation/graphql/constraint.graphqls   shipped, generated: `b
   `generated/graphql/constraint.graphqls`, `--help`/`-h` anywhere wins, and
   `typedefs:write` is the package script that regenerates the shipped file.
 
-## @nxgt/graphql-codegen-zod
+## @softistx/graphql-codegen-zod
 
 The Zod codegen plugin: it writes, as source, the schemas `withValidation`
 builds at runtime, so it shares their rules instead of copying them.
@@ -494,7 +495,7 @@ packages/graphql-codegen-zod/test/
   fixture.ts               the SDL and operations the specs generate from
   formats.ts, sku.ts       the application's formats: a formatSchemas record (one hyphenated key) and one zodFormats export (plus the rewriting ones generation refuses: .trim(), z.url(), z.coerce.string())
   generated.ts             generated, typechecked: `bun run generated:write`
-  real-scalars.ts          every @nxgt/graphql-scalars scalar, alone and in a list
+  real-scalars.ts          every @softistx/graphql-scalars scalar, alone and in a list
   generated-scalars.ts     generated against the real scalarSchemas record, typechecked
   types.ts                 what the generated types say, checked by typecheck
 ```
@@ -577,7 +578,7 @@ packages/graphql-codegen-zod/test/
 - **`test/generated.ts` is generated and typechecked.** Never edit it: `bun
   run --cwd packages/graphql-codegen-zod generated:write` regenerates it, and
   a spec fails, naming that command, when it is stale. Biome skips it.
-- **The real scalar record is a parity target too.** `@nxgt/graphql-scalars`
+- **The real scalar record is a parity target too.** `@softistx/graphql-scalars`
   is a devDependency only (`workspace:^`), never a dependency: the plugin
   reads it by name at generation. `test/generated-scalars.ts` covers each of
   its scalars, alone and in a list; `real-scalars.spec.ts` checks every key
@@ -585,7 +586,7 @@ packages/graphql-codegen-zod/test/
   `scalarResolvers` does (codecs to `Date` and `bigint` included).
 - **`@nxgt/zod` is the client's record, at parity.** A devDependency only,
   never a dependency. `nxgt-zod.spec.ts` checks its `scalarSchemas` has the
-  keys of `@nxgt/graphql-scalars`', in order; that each scalar takes, refuses
+  keys of `@softistx/graphql-scalars`', in order; that each scalar takes, refuses
   and decodes every probe as the scalars package does (each scalar takes at
   least one probe, so none is only refused); and that `scalarSchemas:
   '@nxgt/zod'` generates the same file with only the import changed.
@@ -601,7 +602,7 @@ packages/graphql-codegen-zod/test/
   `omitOperationSuffix`/`dedupeOperationSuffix`. Read that code before changing
   a name.
 
-## @nxgt/graphql-client
+## @softistx/graphql-client
 
 A typed GraphQL client over `@nxgt/httpyz`: the documents' types set the
 variables and the data, and every failure is a typed error.
@@ -780,7 +781,7 @@ packages/graphql-client/test/
   carries no `Response`, so a non-2xx that did not parse has `''`.
 - **`ApiErrorExtensions` is an interface with an index signature**, never a
   type alias: an application merges its keys into it
-  (`declare module '@nxgt/graphql-client'`), through the re-export of the
+  (`declare module '@softistx/graphql-client'`), through the re-export of the
   published `.d.ts`, under `bundler` and `nodenext`
   (`test/declarations/extensions.ts`). A key the package declares must keep a
   type an augmentation can repeat.
@@ -956,7 +957,7 @@ packages/graphql-client/test/
   `isBodyTimeout`'s own check.
   `transport.spec.ts` throws look-alike plain errors from an httpyz middleware (`use`).
 
-## @nxgt/graphql-codegen-msw
+## @softistx/graphql-codegen-msw
 
 The msw codegen plugin: it writes, per operation, a handler that checks the
 variables as the client's codegen-zod schema does, then hands msw's resolver
@@ -969,7 +970,7 @@ packages/graphql-codegen-msw/src/
   index.ts                 plugin(schema, documents, config): checked options, then the file
   config.ts                CodegenMswConfig
   options.ts               checkedOptions: the required options and invalidInput/translate, read once
-  naming.ts                codegen-zod's naming.ts, kept as a copy (not imported from `@nxgt/graphql-codegen-zod/naming`: that package is only a devDependency here), plus handler(): `mock<Name><Suffix>`
+  naming.ts                codegen-zod's naming.ts, kept as a copy (not imported from `@softistx/graphql-codegen-zod/naming`: that package is only a devDependency here), plus handler(): `mock<Name><Suffix>`
   operations.ts            the named queries and mutations (no subscription, no anonymous)
   input-types.ts           from the schema: each operation's `variableTypes`, the file's `inputTypes`
   imports.ts               the generated file's imports, `import type` for a types-only module, aliases on a clash
@@ -1066,7 +1067,7 @@ packages/graphql-codegen-msw/test/
   the scalar refuses, where graphql-yoga answers the scalar's coercion
   error), and an API on graphql 16.
 - **The default refusal is `invalidInputError`'s shape, status 400**, one
-  field per Zod issue in Zod's order, each through `@nxgt/graphql-validation`'s
+  field per Zod issue in Zod's order, each through `@softistx/graphql-validation`'s
   `fieldIssueOf`: the codes are that package's invariant, never written here
   again, so a server mapping its own Zod parses with it answers the same
   fields. A field's path starts at the variable's name (the handler parses
@@ -1077,9 +1078,9 @@ packages/graphql-codegen-msw/test/
 - **`./runtime` re-exports what an `invalidInput` of one's own builds with**:
   `invalidInputError`, `fieldsError`, `fieldIssueOf`, `inputPath` and the
   types `Translate`, `FieldIssue`, `FieldError`, from
-  `@nxgt/graphql-validation` as they are (`runtime.spec.ts` checks identity).
+  `@softistx/graphql-validation` as they are (`runtime.spec.ts` checks identity).
   The README and the guides import them from
-  `@nxgt/graphql-codegen-msw/runtime`, never from a transitive dependency;
+  `@softistx/graphql-codegen-msw/runtime`, never from a transitive dependency;
   dropping one is a breaking change.
 - **A thrown `GraphQLError` is a GraphQL answer, anything else msw's 500.**
   Matched by name and `toJSON`, never `instanceof`.
@@ -1101,7 +1102,7 @@ packages/graphql-codegen-msw/test/
 - **The root entry never imports msw.** graphql-codegen loads `.`; only
   `src/runtime/` imports `msw`, `zod` at run time, `graphql` (`parse`,
   `GraphQLError`, to locate the coercion answer's errors) and
-  `@nxgt/graphql-validation`. The coercion wording is the runtime's own,
+  `@softistx/graphql-validation`. The coercion wording is the runtime's own,
   never graphql's coercion functions: the application's `graphql` may be
   16, the reference is 17.
 - **`naming.ts` names as codegen-zod's does.** The specs generate both files
@@ -1222,7 +1223,7 @@ typecheck, test and `verify:artifacts`, and restore with `git checkout -- .
 | `LICENSE`, at the root and in each `packages/*/` | npm ships only the `LICENSE` in the package's own directory. `verify:artifacts` fails a tarball without one. Change them all together |
 | `bunfig.toml`, `.gitignore`, `LICENSE`, `tsconfig.base.json`, `tsconfig.json`, `scripts/tsconfig.json`, `build.ts`, `biome.json` | byte copies of nxgt-data's: each repository releases on its own. Fix a drift in nxgt-data first, then carry it here |
 | `scripts/artifacts/` (every module and spec), `scripts/verify-artifacts.ts` | nxgt-data's, byte for byte except two lines (see below). A check added to one copy belongs in the others; nxgt-data's AGENTS.md lists where each copy stands |
-| `scripts/workspace.ts`, `scripts/publish.ts` and their specs | byte copies of nxgt-data's (alxia's originally) |
+| `scripts/workspace.ts`, `scripts/publish.ts` and their specs | copies of nxgt-data's (alxia's originally); `publish.ts` also tracks `@softistx/` dependencies for the order and sends `NPM_TOKEN` when it checks the registry |
 | `scripts/close-released-issues.ts`, `close-released-issues-lib.ts`, `close-released-issues-git.ts`, `close-released-issues.spec.ts` | byte copies of nxgt-core's (`plugins/nxgt-issues/scripts/release/`, nxgt-core 816d626): re-copy on change, never edit. They read the `published-packages` output of the release job and close the issues a release fixed |
 | `scripts/newest-peers.ts`, its spec, and the "Newest peers" job in `ci.yml` | byte copies of nxgt-data's script and spec; the job is nxgt-data's without its four server caches and `REDISMS_DISABLE_POSTINSTALL`, and its comment names TypeScript 7, which these peers accept. The script reads `examples/*` too, which matches nothing here |
 | The "Newest peers" job, in `ci.yml` and in `.github/workflows/newest-peers.yml` | this repository's own: the second file runs the job weekly and on `workflow_dispatch` and adds a step listing the resolved peers; it is a separate workflow so `ci.yml` stays nxgt-data's job and the `ci` job never runs on a schedule. A step changed in one is changed in the other. nxgt-data has no scheduled run |

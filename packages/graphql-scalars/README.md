@@ -1,4 +1,4 @@
-# @nxgt/graphql-scalars
+# @softistx/graphql-scalars
 
 Ready-made GraphQL scalars, by category (colors, dates and times, encodings,
 finance, geo, identifiers, locale, network, numbers, strings, values), whose
@@ -10,7 +10,7 @@ way in. It works with `graphql` 16 and 17, code-first or schema-first.
 ## Install
 
 ```sh
-bun add @nxgt/graphql-scalars graphql zod typescript
+bun add @softistx/graphql-scalars graphql zod typescript
 ```
 
 Peers, all **required** (`typescript` because the scalars' value types are
@@ -63,7 +63,7 @@ in the [Scalars reference](docs/guide/scalars.md).
 
 ```ts
 import { GraphQLObjectType, GraphQLSchema } from 'graphql';
-import { DateTimeScalar, PositiveIntScalar } from '@nxgt/graphql-scalars';
+import { DateTimeScalar, PositiveIntScalar } from '@softistx/graphql-scalars';
 
 export const schema = new GraphQLSchema({
   query: new GraphQLObjectType({
@@ -91,7 +91,7 @@ export const schema = new GraphQLSchema({
 
 ```ts
 import { makeExecutableSchema } from '@graphql-tools/schema';
-import { scalarResolvers, scalarTypeDefs } from '@nxgt/graphql-scalars';
+import { scalarResolvers, scalarTypeDefs } from '@softistx/graphql-scalars';
 
 export const schema = makeExecutableSchema({
   typeDefs: [
@@ -124,7 +124,7 @@ the SDL of every scalar as one, and a bin that writes it:
 # graphql.config.yml
 schema:
   - src/**/*.graphql
-  - node_modules/@nxgt/graphql-scalars/graphql/scalars.graphqls
+  - node_modules/@softistx/graphql-scalars/graphql/scalars.graphqls
 ```
 
 ```sh
@@ -133,7 +133,7 @@ bunx nxgt-graphql-scalars typedefs DateTime URL           # only these
 bunx nxgt-graphql-scalars typedefs --out                  # generated/graphql/scalars.graphqls
 bunx nxgt-graphql-scalars typedefs DateTime --out schema/scalars.graphqls
 # or: npx nxgt-graphql-scalars typedefs ... (installed locally; else
-#     npx -p @nxgt/graphql-scalars nxgt-graphql-scalars typedefs)
+#     npx -p @softistx/graphql-scalars nxgt-graphql-scalars typedefs)
 ```
 
 `--out` with no file writes `generated/graphql/scalars.graphqls`, relative to
@@ -163,7 +163,7 @@ checked by the compiler (`ScalarName`) and again at run time.
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('DateTime', 'URL');
 
@@ -195,7 +195,7 @@ from any Zod schema. A schema that only validates needs nothing more; one that
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 export const Slug = zodScalar(z.string().regex(/^[a-z-]+$/), { name: 'Slug' });
 
@@ -219,7 +219,7 @@ a REST body with the rule the API uses.
 
 ```ts
 import { z } from 'zod';
-import { emailAddressSchema, schemas } from '@nxgt/graphql-scalars';
+import { emailAddressSchema, schemas } from '@softistx/graphql-scalars';
 
 emailAddressSchema.parse('ada@example.com'); // same schema as schemas.emailAddress
 
@@ -236,13 +236,13 @@ The schemas come from [`@nxgt/zod`](https://www.npmjs.com/package/@nxgt/zod):
 `graphql`, for code that has no GraphQL in it.
 
 `scalarSchemas` holds the same schemas keyed by GraphQL name, for code
-generated from a GraphQL schema (`@nxgt/graphql-codegen-zod` reads it), and
+generated from a GraphQL schema (`@softistx/graphql-codegen-zod` reads it), and
 each scalar `zodScalar` returns carries its own as `.schema` (a type rebuilt
 from its config, as `mapSchema` does, has none):
 
 ```ts
 import { z } from 'zod';
-import { DateTimeScalar, scalarSchemas } from '@nxgt/graphql-scalars';
+import { DateTimeScalar, scalarSchemas } from '@softistx/graphql-scalars';
 
 scalarSchemas.UUID; // uuidSchema, typed exactly
 z.decode(scalarSchemas.DateTime, '2024-03-10T12:00:00Z'); // a Date, as the resolver gets it
@@ -268,7 +268,7 @@ second with `typescript-operations`.
 ```ts
 // codegen.ts
 import type { CodegenConfig } from '@graphql-codegen/cli';
-import { clientCodegenScalars, codegenScalars } from '@nxgt/graphql-scalars';
+import { clientCodegenScalars, codegenScalars } from '@softistx/graphql-scalars';
 
 const config: CodegenConfig = {
   schema: 'src/schema.graphqls',
@@ -293,7 +293,7 @@ export default config;
 `zod` as dev dependencies (it already has `graphql` and `typescript`):
 
 ```sh
-bun add -d @nxgt/graphql-scalars zod
+bun add -d @softistx/graphql-scalars zod
 ```
 
 See [the guide](docs/guide/scalars.md#types-for-graphql-codegen).
@@ -325,7 +325,7 @@ nested in an input object included. A resolver's bad result (`serialize`) is a
 server fault and has none.
 
 ```ts
-import type { InvalidScalarExtensions } from '@nxgt/graphql-scalars';
+import type { InvalidScalarExtensions } from '@softistx/graphql-scalars';
 
 // in a formatError / error plugin
 const extensions = error.extensions as Partial<InvalidScalarExtensions>;

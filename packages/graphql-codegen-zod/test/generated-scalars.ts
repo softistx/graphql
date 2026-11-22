@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { scalarSchemas } from "@nxgt/graphql-scalars";
+import { scalarSchemas } from "@softistx/graphql-scalars";
 
 export const zAllScalars = z.strictObject({
 	base64: scalarSchemas.Base64.nullish(),

@@ -12,7 +12,7 @@ import {
   ApiStatusError,
   ApiUnavailableError,
   isApiError,
-} from '@nxgt/graphql-client';
+} from '@softistx/graphql-client';
 
 try {
   await client.query(UserQuery, { id: '42' });
@@ -78,7 +78,7 @@ Code that told a refusal on HTTP 200 apart by `status === 200` reads
 `httpStatus` now.
 
 `fields` is `extensions.fields` as the API sends it. When there are none, it
-reads `@nxgt/graphql-validation`'s `extensions.issues`, joining each `path`
+reads `@softistx/graphql-validation`'s `extensions.issues`, joining each `path`
 with dots (`['person', 'firstName']` becomes `person.firstName`).
 
 ```ts
@@ -103,9 +103,9 @@ application (or any module it compiles). They are typed on
 
 ```ts
 // src/graphql-errors.d.ts
-import '@nxgt/graphql-client';
+import '@softistx/graphql-client';
 
-declare module '@nxgt/graphql-client' {
+declare module '@softistx/graphql-client' {
   interface ApiErrorExtensions {
     field?: string;
   }
@@ -217,7 +217,7 @@ class CacheMissError extends Error {
 ```
 
 ```ts
-import { CacheMissError } from '@nxgt/graphql-client';
+import { CacheMissError } from '@softistx/graphql-client';
 
 try {
   await client.query(BookQuery, { id: '1' }, { fetchPolicy: 'cache-only' });
@@ -267,7 +267,7 @@ error surfaces unchanged. It may be async: the call waits for it.
   effects idempotent.
 
 ```ts
-import { createGraphQLClient } from '@nxgt/graphql-client';
+import { createGraphQLClient } from '@softistx/graphql-client';
 
 class SignedOut extends Error {}
 
@@ -293,7 +293,7 @@ import {
   ApiStatusError,
   ApiUnavailableError,
   isApiError,
-} from '@nxgt/graphql-client';
+} from '@softistx/graphql-client';
 
 export function toResponse(error: unknown): Response {
   if (isApiError(error)) {

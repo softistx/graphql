@@ -11,7 +11,7 @@ runs:
       with:
         bun-version: 1.4.3
     - name: Install dependencies
-      # No token: @nxgt/* are public on npmjs, and installing them needs no
+      # No token: the @nxgt and @softistx packages are public on npmjs, and installing them needs no
       # authentication. Only the release job authenticates, through bunfig.toml
       # reading NPM_TOKEN.
       #

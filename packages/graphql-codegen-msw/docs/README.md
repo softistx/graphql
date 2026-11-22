@@ -1,4 +1,4 @@
-# @nxgt/graphql-codegen-msw documentation
+# @softistx/graphql-codegen-msw documentation
 
 ## Guides
 

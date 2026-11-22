@@ -13,7 +13,7 @@ For the built-in scalars, the scalar's own message never contains the value.
 
 ## Install
 
-### `TS2307: Cannot find module '@nxgt/graphql-scalars'` (or its types)
+### `TS2307: Cannot find module '@softistx/graphql-scalars'` (or its types)
 
 **When:** type-checking an import of the package.
 **Why:** the package is ESM with an `exports` map, which `moduleResolution`
@@ -24,7 +24,7 @@ For the built-in scalars, the scalar's own message never contains the value.
 { "compilerOptions": { "moduleResolution": "bundler" } }
 ```
 
-### `TS2305: Module '"@nxgt/graphql-scalars"' has no exported member 'scalarSchemas'`
+### `TS2305: Module '"@softistx/graphql-scalars"' has no exported member 'scalarSchemas'`
 
 **When:** type-checking an import of the package under `moduleResolution`
 `nodenext` or `node16`, with a version before 0.4.1.
@@ -33,10 +33,10 @@ extension, which `nodenext` does not resolve, so no export was found.
 **Fix:** upgrade, or use `bundler` until you can.
 
 ```bash
-bun add @nxgt/graphql-scalars@latest
+bun add @softistx/graphql-scalars@latest
 ```
 
-### `uuidSchema` from `@nxgt/graphql-scalars` is not `===` the one from `@nxgt/zod`
+### `uuidSchema` from `@softistx/graphql-scalars` is not `===` the one from `@nxgt/zod`
 
 **When:** an application imports schemas from both packages and compares
 them, or keys a map by schema.
@@ -366,7 +366,7 @@ the `GraphQLError`'s `originalError`.
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 export const Len = zodScalar(
   z.codec(z.string(), z.number(), {
@@ -391,7 +391,7 @@ The message lists every valid name.
 **Fix:** use a name from the list in the message.
 
 ```ts
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 pickScalars('DateTime'); // not 'Datetime', not 'DateTimeScalar'
 ```
@@ -405,7 +405,7 @@ before it runs.
 elsewhere:
 
 ```ts
-import { pickScalars, type ScalarName } from '@nxgt/graphql-scalars';
+import { pickScalars, type ScalarName } from '@softistx/graphql-scalars';
 
 const wanted: ScalarName[] = ['DateTime', 'URL'];
 pickScalars(...wanted);

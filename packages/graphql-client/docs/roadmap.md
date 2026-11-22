@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@nxgt/graphql-client` is heading for, phrased as what you get.
+What `@softistx/graphql-client` is heading for, phrased as what you get.
 
 ## Now
 
@@ -104,7 +104,7 @@ Released in 0.1.0.
   `readFragment`, `watchFragment`, `evict`, `modify` and `reset`. Off by
   default.
 - **React bindings**.
-  `@nxgt/graphql-client/react` for React 19: `GraphQLProvider`, `useClient`,
+  `@softistx/graphql-client/react` for React 19: `GraphQLProvider`, `useClient`,
   `useQuery` (variables compared by value, aborted on unmount, kept current
   by the cache's `watch`), `useMutation`, `useSubscription` and `useFragment`
   (over `watchFragment`). Nothing is sent during a render, so a server render

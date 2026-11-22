@@ -1,11 +1,11 @@
-# @nxgt/graphql-codegen-zod
+# @softistx/graphql-codegen-zod
 
 A [graphql-codegen](https://the-guild.dev/graphql/codegen) plugin that writes
 Zod 4 schemas, and their TypeScript types, from your SDL: one per enum and per
 input type, one per field that takes arguments, one per named operation's
 variables, one per object type, interface and union, and one per named
 operation's result and per fragment. It carries every `@constraint` of
-[`@nxgt/graphql-validation`](https://www.npmjs.com/package/@nxgt/graphql-validation),
+[`@softistx/graphql-validation`](https://www.npmjs.com/package/@softistx/graphql-validation),
 through that package's own rules, so the server (`withValidation`) and the
 generated code accept and refuse the same values. For graphql-codegen 5 to 7
 (ESM) and `graphql` 16 and 17.
@@ -13,7 +13,7 @@ generated code accept and refuse the same values. For graphql-codegen 5 to 7
 ## Install
 
 ```sh
-bun add -d @nxgt/graphql-codegen-zod @graphql-codegen/cli
+bun add -d @softistx/graphql-codegen-zod @graphql-codegen/cli
 bun add graphql zod typescript
 ```
 
@@ -25,17 +25,17 @@ Peers, all **required**:
 | `zod` | `>=4.6.5 <5` |
 | `typescript` | `^6.0.3 \|\| ^7.0.0` |
 
-`@nxgt/graphql-validation` is a dependency; you install it yourself only to
+`@softistx/graphql-validation` is a dependency; you install it yourself only to
 run `withValidation` on a server, or to type your formats module with its
 `FormatSchemas` (see [Your own formats](#your-own-formats)).
 
 ## Setup
 
 Write the SDL files codegen reads: `@constraint` from
-`@nxgt/graphql-validation` and the custom scalars from `@nxgt/graphql-scalars`.
+`@softistx/graphql-validation` and the custom scalars from `@softistx/graphql-scalars`.
 Install both, so their bins are yours, whatever the package manager links:
-`bun add @nxgt/graphql-validation @nxgt/graphql-scalars` (the generated file
-imports `@nxgt/graphql-scalars` at run time, unless it takes `@nxgt/zod`; see
+`bun add @softistx/graphql-validation @softistx/graphql-scalars` (the generated file
+imports `@softistx/graphql-scalars` at run time, unless it takes `@nxgt/zod`; see
 below). Without the directive
 nothing is constrained; plain types are still generated.
 
@@ -45,11 +45,11 @@ bunx nxgt-graphql-scalars typedefs --out      # generated/graphql/scalars.graphq
 ```
 
 Both bins are described in the
-[validation](https://www.npmjs.com/package/@nxgt/graphql-validation#ide-support)
-and [scalars](https://www.npmjs.com/package/@nxgt/graphql-scalars#the-sdl-as-a-file)
+[validation](https://www.npmjs.com/package/@softistx/graphql-validation#ide-support)
+and [scalars](https://www.npmjs.com/package/@softistx/graphql-scalars#the-sdl-as-a-file)
 READMEs. `typedefs DateTime Long --out` keeps only the scalars you use. Or skip the CLI and list
-`node_modules/@nxgt/graphql-validation/graphql/constraint.graphqls` and
-`node_modules/@nxgt/graphql-scalars/graphql/scalars.graphqls` in `schema`.
+`node_modules/@softistx/graphql-validation/graphql/constraint.graphqls` and
+`node_modules/@softistx/graphql-scalars/graphql/scalars.graphqls` in `schema`.
 
 Then add the plugin, writing to **its own file**, with those files in `schema`:
 
@@ -66,8 +66,8 @@ const config: CodegenConfig = {
 	documents: 'src/operations/**/*.graphql',
 	generates: {
 		'src/generated/zod.ts': {
-			plugins: ['@nxgt/graphql-codegen-zod'],
-			config: { scalarSchemas: '@nxgt/graphql-scalars' },
+			plugins: ['@softistx/graphql-codegen-zod'],
+			config: { scalarSchemas: '@softistx/graphql-scalars' },
 		},
 	},
 };
@@ -93,13 +93,13 @@ see [Scalars](docs/guide/output.md#scalars).
 
 When the server hands `withValidation` formats of its own
 (`withValidation(schema, { formats: formatSchemas })`, from
-`@nxgt/graphql-validation` 0.3), point the plugin at the module that exports
+`@softistx/graphql-validation` 0.3), point the plugin at the module that exports
 that record. It loads it at generation, checks it as `withValidation` does,
 and the generated schemas import it:
 
 ```ts
 // src/formats.ts
-import type { FormatSchemas } from '@nxgt/graphql-validation';
+import type { FormatSchemas } from '@softistx/graphql-validation';
 import { z } from 'zod';
 
 export const formatSchemas = {
@@ -110,7 +110,7 @@ export const formatSchemas = {
 ```ts
 // codegen.ts, generating src/generated/zod.ts
 config: {
-	scalarSchemas: '@nxgt/graphql-scalars',
+	scalarSchemas: '@softistx/graphql-scalars',
 	formatSchemas: '../formats', // relative to the generated file; nodenext: '../formats.js'
 },
 ```
@@ -199,7 +199,7 @@ if (!result.success) {
 }
 ```
 
-[`@nxgt/graphql-codegen-msw`](https://www.npmjs.com/package/@nxgt/graphql-codegen-msw) checks each mocked request's variables with these same `z<Operation>Variables` schemas.
+[`@softistx/graphql-codegen-msw`](https://www.npmjs.com/package/@softistx/graphql-codegen-msw) checks each mocked request's variables with these same `z<Operation>Variables` schemas.
 
 ### On the client: parse the response
 
@@ -290,7 +290,7 @@ Every error and its fix is in [Troubleshooting](docs/troubleshooting.md).
 ### From another plugin: the variables schema's name
 
 ```ts
-import { variablesSchemaName } from '@nxgt/graphql-codegen-zod/naming';
+import { variablesSchemaName } from '@softistx/graphql-codegen-zod/naming';
 
 variablesSchemaName({ dedupeOperationSuffix: true }, 'getHTTPThing', 'query');
 // 'zGetHttpThingQueryVariables'

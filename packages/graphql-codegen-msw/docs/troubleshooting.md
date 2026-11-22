@@ -12,7 +12,7 @@ or answers.
 
 ## Configuration
 
-### `@nxgt/graphql-codegen-msw: endpoint is not set; set it to the URL your client sends its operations to, e.g. endpoint: 'https://api.example.com/graphql', or a path msw matches on any origin: '*/graphql'.`
+### `@softistx/graphql-codegen-msw: endpoint is not set; set it to the URL your client sends its operations to, e.g. endpoint: 'https://api.example.com/graphql', or a path msw matches on any origin: '*/graphql'.`
 
 **When:** running codegen without `endpoint`, or with an empty one.
 **Why:** every handler is built on msw's `graphql.link(endpoint)`, and the
@@ -24,7 +24,7 @@ plugin does not guess where your client sends its operations.
 config: { endpoint: 'https://api.example.com/graphql', schemasImport: './zod', typesImport: './graphql' }
 ```
 
-### `@nxgt/graphql-codegen-msw: schemasImport is not set; point it at the file @nxgt/graphql-codegen-zod writes, as this file imports it, e.g. schemasImport: './zod'.`
+### `@softistx/graphql-codegen-msw: schemasImport is not set; point it at the file @softistx/graphql-codegen-zod writes, as this file imports it, e.g. schemasImport: './zod'.`
 
 **When:** running codegen without `schemasImport`.
 **Why:** each handler checks its variables with codegen-zod's
@@ -34,15 +34,15 @@ the generated file.
 
 ```ts
 generates: {
-	'src/generated/zod.ts': { plugins: ['@nxgt/graphql-codegen-zod'] },
+	'src/generated/zod.ts': { plugins: ['@softistx/graphql-codegen-zod'] },
 	'src/generated/msw.ts': {
-		plugins: ['@nxgt/graphql-codegen-msw'],
+		plugins: ['@softistx/graphql-codegen-msw'],
 		config: { endpoint: '*/graphql', schemasImport: './zod', typesImport: './graphql' },
 	},
 },
 ```
 
-### `@nxgt/graphql-codegen-msw: typesImport is not set; point it at the module that exports each operation's result and variables types, as this file imports it: './graphql' for the client preset, or the file typescript-operations writes.`
+### `@softistx/graphql-codegen-msw: typesImport is not set; point it at the module that exports each operation's result and variables types, as this file imports it: './graphql' for the client preset, or the file typescript-operations writes.`
 
 **When:** running codegen without `typesImport`.
 **Why:** each handler's resolver is typed with the operation's result and
@@ -54,7 +54,7 @@ variables types, which the plugin imports rather than writes.
 config: { endpoint: '*/graphql', schemasImport: './zod', typesImport: './graphql' }
 ```
 
-### `@nxgt/graphql-codegen-msw: invalidInput is "invalidInput"; write 'invalid-input', 'bad-user-input' or '<module>#<export>', e.g. './invalid-input#invalidInput'.`
+### `@softistx/graphql-codegen-msw: invalidInput is "invalidInput"; write 'invalid-input', 'bad-user-input' or '<module>#<export>', e.g. './invalid-input#invalidInput'.`
 
 **When:** running codegen with an `invalidInput` that is neither of the two
 answers the plugin knows nor a `module#export`. The value in the message is
@@ -67,7 +67,7 @@ does not guess it.
 config: { …, invalidInput: '../mocks/invalid-input#invalidInput' }
 ```
 
-### `@nxgt/graphql-codegen-msw: translate is "./i18n"; write '<module>#<export>', e.g. './i18n#translate'.`
+### `@softistx/graphql-codegen-msw: translate is "./i18n"; write '<module>#<export>', e.g. './i18n#translate'.`
 
 **When:** running codegen with a `translate` that is not `module#export`.
 **Why:** the generated file imports one export of that module.
@@ -77,7 +77,7 @@ config: { …, invalidInput: '../mocks/invalid-input#invalidInput' }
 config: { …, translate: '../i18n#translate' }
 ```
 
-### `@nxgt/graphql-codegen-msw: translate words the default invalidInput's messages only, and invalidInput is "bad-user-input". Remove translate, or translate inside your own function.`
+### `@softistx/graphql-codegen-msw: translate words the default invalidInput's messages only, and invalidInput is "bad-user-input". Remove translate, or translate inside your own function.`
 
 **When:** running codegen with `translate` beside `invalidInput:
 'bad-user-input'` or a function of yours.
@@ -90,7 +90,7 @@ import {
 	fieldIssueOf,
 	type InvalidInput,
 	invalidInputError,
-} from '@nxgt/graphql-codegen-msw/runtime';
+} from '@softistx/graphql-codegen-msw/runtime';
 import { translate } from '../i18n';
 
 export const invalidInput: InvalidInput = (issues) => ({
@@ -99,7 +99,7 @@ export const invalidInput: InvalidInput = (issues) => ({
 });
 ```
 
-### `@nxgt/graphql-codegen-msw: namingConvention "my-module#myCase" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of camelCase, capitalCase, constantCase, dotCase, headerCase, noCase, paramCase, pascalCase, pathCase, sentenceCase, snakeCase, lowerCase, upperCase, lowerCaseFirst, upperCaseFirst.`
+### `@softistx/graphql-codegen-msw: namingConvention "my-module#myCase" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of camelCase, capitalCase, constantCase, dotCase, headerCase, noCase, paramCase, pascalCase, pathCase, sentenceCase, snakeCase, lowerCase, upperCase, lowerCaseFirst, upperCaseFirst.`
 
 **When:** running codegen with a `namingConvention` string that names
 another module, or a case not in the list.
@@ -115,7 +115,7 @@ config: { namingConvention: 'change-case-all#pascalCase' }
 
 ## Operations
 
-### `@nxgt/graphql-codegen-msw: the file would declare mockGetUserQuery twice: two operations give it the same name. Rename one of them.`
+### `@softistx/graphql-codegen-msw: the file would declare mockGetUserQuery twice: two operations give it the same name. Rename one of them.`
 
 **When:** running codegen on documents with two operations whose names
 convert to one (`getUser` and `GetUser`, or `UserQuery` and `User` under
@@ -170,7 +170,7 @@ operation)` or does not return `{ error, status }`.
 **Fix:** type it with `InvalidInput`, so the error shows in your module.
 
 ```ts
-import type { InvalidInput } from '@nxgt/graphql-codegen-msw/runtime';
+import type { InvalidInput } from '@softistx/graphql-codegen-msw/runtime';
 
 export const invalidInput: InvalidInput = (issues) => ({
 	error: { message: 'Invalid input' },
@@ -188,7 +188,7 @@ operation.
 
 ## At run time
 
-### `@nxgt/graphql-codegen-msw: the resolver of User returned an iterator (a generator function?). Each request's variables are checked before the resolver runs, which msw cannot do once it keeps an iterator: answer each request from a plain function, or register one handler per answer with { once: true }.`
+### `@softistx/graphql-codegen-msw: the resolver of User returned an iterator (a generator function?). Each request's variables are checked before the resolver runs, which msw cannot do once it keeps an iterator: answer each request from a plain function, or register one handler per answer with { once: true }.`
 
 **When:** a request reaches a handler whose resolver is a generator function
 (the resolver's type refuses one; a cast lets it through). msw answers that
@@ -204,7 +204,7 @@ server.use(
 );
 ```
 
-### `@nxgt/graphql-codegen-msw: the generated file was written by another version than the runtime; regenerate it`
+### `@softistx/graphql-codegen-msw: the generated file was written by another version than the runtime; regenerate it`
 
 **When:** a request reaches a handler whose generated file describes an input
 type in a form this version of the runtime does not read (its `inputTypes`
@@ -212,7 +212,7 @@ entry has a `kind` the runtime does not know). msw answers that request with
 a 500.
 **Why:** `inputTypes` and `variableTypes` are an internal shape, written by
 the plugin and read by the runtime of the same version; the file was
-generated by another version of `@nxgt/graphql-codegen-msw` than the one
+generated by another version of `@softistx/graphql-codegen-msw` than the one
 installed.
 **Fix:** regenerate the file with the installed version:
 
@@ -291,7 +291,7 @@ has.
 generation time (`inputTypes`, `variableTypes`); they go stale with the
 schema, and their shape may change with this package.
 **Fix:** regenerate the file after a schema change and after upgrading
-`@nxgt/graphql-codegen-msw`.
+`@softistx/graphql-codegen-msw`.
 
 ### The resolver's error answers 500
 

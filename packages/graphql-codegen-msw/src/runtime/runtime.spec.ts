@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import * as validation from '@nxgt/graphql-validation';
+import * as validation from '@softistx/graphql-validation';
 import { GraphQLError } from 'graphql';
 import { z } from 'zod';
 import {
@@ -26,7 +26,7 @@ const signUp = z.object({
 	}),
 });
 
-describe("@nxgt/graphql-validation's builders", () => {
+describe("@softistx/graphql-validation's builders", () => {
 	test('are re-exported as they are', () => {
 		expect(fieldIssueOf).toBe(validation.fieldIssueOf);
 		expect(invalidInputError).toBe(validation.invalidInputError);

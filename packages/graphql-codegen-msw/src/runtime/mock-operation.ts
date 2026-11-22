@@ -56,7 +56,7 @@ export interface MockedOperation {
 	readonly type: 'query' | 'mutation';
 	/** The operation's name in the document: `SignUp`. */
 	readonly name: string;
-	/** The variables' schema, from `@nxgt/graphql-codegen-zod`: `zSignUpMutationVariables`. */
+	/** The variables' schema, from `@softistx/graphql-codegen-zod`: `zSignUpMutationVariables`. */
 	readonly variables: z.ZodType;
 	/**
 	 * Each variable's GraphQL type, with its default: `{ first: "Int = 10" }`.
@@ -155,7 +155,7 @@ function assertNotIterator(answer: unknown, name: string): void {
 		typeof (answer as { next?: unknown }).next === 'function'
 	) {
 		throw new TypeError(
-			`@nxgt/graphql-codegen-msw: the resolver of ${name} returned an iterator (a generator function?). Each request's variables are checked before the resolver runs, which msw cannot do once it keeps an iterator: answer each request from a plain function, or register one handler per answer with { once: true }.`,
+			`@softistx/graphql-codegen-msw: the resolver of ${name} returned an iterator (a generator function?). Each request's variables are checked before the resolver runs, which msw cannot do once it keeps an iterator: answer each request from a plain function, or register one handler per answer with { once: true }.`,
 		);
 	}
 }

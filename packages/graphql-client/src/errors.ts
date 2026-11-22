@@ -16,7 +16,7 @@ export interface ApiFieldError {
  * merging:
  *
  * ```ts
- * declare module '@nxgt/graphql-client' {
+ * declare module '@softistx/graphql-client' {
  *   interface ApiErrorExtensions {
  *     field?: string;
  *   }
@@ -97,7 +97,7 @@ export class ApiError extends Error {
 
 	/**
 	 * The refused fields: `extensions.fields` as the API sends them, else
-	 * `@nxgt/graphql-validation`'s `extensions.issues`, their path joined
+	 * `@softistx/graphql-validation`'s `extensions.issues`, their path joined
 	 * with dots.
 	 */
 	get fields(): readonly ApiFieldError[] {

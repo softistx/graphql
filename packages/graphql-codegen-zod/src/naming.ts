@@ -179,6 +179,6 @@ function caseNamed(spec: string): Case {
 	const fn = cases[module]?.[name];
 	if (fn) return fn;
 	throw new Error(
-		`@nxgt/graphql-codegen-zod: namingConvention "${spec}" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of ${Object.keys(cases['change-case-all'] ?? {}).join(', ')}.`,
+		`@softistx/graphql-codegen-zod: namingConvention "${spec}" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of ${Object.keys(cases['change-case-all'] ?? {}).join(', ')}.`,
 	);
 }

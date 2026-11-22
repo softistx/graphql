@@ -1,10 +1,10 @@
 // Writes the generated files beside it: `bun run generated:write`.
-//   zod.ts      @nxgt/graphql-codegen-zod's schemas, the variables checked
+//   zod.ts      @softistx/graphql-codegen-zod's schemas, the variables checked
 //   graphql.ts  typescript-operations' result and variables types
 //   msw*.ts     this plugin's handlers, one file per invalidInput choice
 
 import { plugin as operationsPlugin } from '@graphql-codegen/typescript-operations';
-import { plugin as zodPlugin } from '@nxgt/graphql-codegen-zod';
+import { plugin as zodPlugin } from '@softistx/graphql-codegen-zod';
 import { type CodegenMswConfig, plugin } from '../src/index';
 import { documents, ENDPOINT, schema } from './fixture';
 

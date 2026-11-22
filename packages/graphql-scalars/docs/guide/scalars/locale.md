@@ -1,6 +1,6 @@
 # Locale scalars
 
-The `locale` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `locale` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -23,7 +23,7 @@ codes that are no country code.
 | `XK` | user-assigned, used for Kosovo but never an ISO code |
 
 ```ts
-import { CountryCodeScalar } from '@nxgt/graphql-scalars';
+import { CountryCodeScalar } from '@softistx/graphql-scalars';
 
 CountryCodeScalar.parseValue('FR'); // 'FR'
 CountryCodeScalar.parseValue('UK');
@@ -63,7 +63,7 @@ the value your resolver receives is the value that was sent. Canonicalise on
 the client before sending:
 
 ```ts
-import { LocaleScalar } from '@nxgt/graphql-scalars';
+import { LocaleScalar } from '@softistx/graphql-scalars';
 
 LocaleScalar.parseValue('fr-FR'); // 'fr-FR'
 LocaleScalar.parseValue('fr-fr');
@@ -78,7 +78,7 @@ const [locale] = Intl.getCanonicalLocales('fr-fr'); // 'fr-FR'
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('CountryCode', 'Locale');
 
