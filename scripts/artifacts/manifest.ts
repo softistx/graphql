@@ -78,15 +78,15 @@ export async function manifestProblems(
 	return problems;
 }
 
-/** A scoped package that `bun publish` would publish as restricted. */
+/** A scoped package that `bun publish` would not publish as restricted (every package is private, plugins#233). */
 export function accessProblems(manifest: Record<string, unknown>): string[] {
 	const name = manifest.name as string;
 	const access = (manifest.publishConfig as Record<string, unknown> | undefined)
 		?.access;
-	return name.startsWith('@') && access !== 'public'
+	return name.startsWith('@') && access !== 'restricted'
 		? [
-				`${name}: publishConfig.access is not "public"; bun publish would ` +
-					'publish this scoped package as restricted',
+				`${name}: publishConfig.access is not "restricted"; bun publish would ` +
+					'publish this scoped package as public',
 			]
 		: [];
 }

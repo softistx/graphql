@@ -1,4 +1,4 @@
-# nxgt-graphql
+# graphql
 
 GraphQL building blocks for applications built on the nxgt packages.
 

@@ -71,18 +71,18 @@ describe('manifestShapeProblems', () => {
 });
 
 describe('accessProblems', () => {
-	test('accepts a scoped package published as public', () => {
+	test('accepts a scoped package published as restricted', () => {
 		expect(
 			accessProblems({
 				name: '@nxgt/mongo',
-				publishConfig: { access: 'public' },
+				publishConfig: { access: 'restricted' },
 			}),
 		).toEqual([]);
 	});
 
 	test('refuses a scoped package with no publishConfig', () => {
 		expect(accessProblems({ name: '@nxgt/mongo' })).toEqual([
-			'@nxgt/mongo: publishConfig.access is not "public"; bun publish would publish this scoped package as restricted',
+			'@nxgt/mongo: publishConfig.access is not "restricted"; bun publish would publish this scoped package as public',
 		]);
 	});
 });

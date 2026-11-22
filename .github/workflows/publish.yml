@@ -26,7 +26,7 @@ env:
 jobs:
   publish:
     name: Publish
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     timeout-minutes: 25
     # No `environment: npm`: its develop-only branch policy blocks tag refs.
     # NPM_TOKEN is the softistx organisation secret.

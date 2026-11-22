@@ -30,7 +30,7 @@ jobs:
     # limited to develop: a repository secret could be read by any workflow
     # on any branch.
     environment: npm
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LIBS || '"ubuntu-latest"') }}
     steps:
       # Bun has no `deprecate`, so this is the one job that uses npm. The
       # action writes the credential to a .npmrc under $RUNNER_TEMP, never into
