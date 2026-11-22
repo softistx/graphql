@@ -1,7 +1,7 @@
 import {
 	type Constraint,
 	constraintsOn,
-} from '@nxgt/graphql-validation/codegen';
+} from '@softistx/graphql-validation/codegen';
 import {
 	type ASTNode,
 	type FragmentDefinitionNode,
@@ -66,7 +66,7 @@ export function variablesBlocks(
 						| undefined;
 					if (!type) {
 						throw new Error(
-							`@nxgt/graphql-codegen-zod: ${operationName}'s $${variable} has a type the schema does not define.`,
+							`@softistx/graphql-codegen-zod: ${operationName}'s $${variable} has a type the schema does not define.`,
 						);
 					}
 					const where = `${operationName}($${variable}:)`;
@@ -216,7 +216,7 @@ function merged(usages: readonly Usage[], where: string): Constraint[] {
 	const [first, second] = bases;
 	if (first && second) {
 		throw new Error(
-			`@nxgt/graphql-codegen-zod: ${where} is passed to ${first.at} (${first.rule.argument}: ${JSON.stringify(first.value)}) and to ${second.at} (${second.rule.argument}: ${JSON.stringify(second.value)}), whose schemas cannot both apply. Use one variable for each.`,
+			`@softistx/graphql-codegen-zod: ${where} is passed to ${first.at} (${first.rule.argument}: ${JSON.stringify(first.value)}) and to ${second.at} (${second.rule.argument}: ${JSON.stringify(second.value)}), whose schemas cannot both apply. Use one variable for each.`,
 		);
 	}
 	return [...bases, ...all.filter(({ rule }) => !rule.base)].map(

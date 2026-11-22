@@ -1,6 +1,6 @@
 # Value scalars
 
-The `value` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `value` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -49,7 +49,7 @@ literal takes its value.
 
 ```ts
 import { parseValue } from 'graphql';
-import { JSONScalar } from '@nxgt/graphql-scalars';
+import { JSONScalar } from '@softistx/graphql-scalars';
 
 JSONScalar.parseValue({ a: [1, 'x'] }); // { a: [1, 'x'] }
 JSONScalar.parseLiteral(parseValue('{ a: [1, "x"], c: RED }'), undefined);
@@ -104,7 +104,7 @@ does; a list literal is refused.
 
 ```ts
 import { parseValue } from 'graphql';
-import { JSONObjectScalar } from '@nxgt/graphql-scalars';
+import { JSONObjectScalar } from '@softistx/graphql-scalars';
 
 JSONObjectScalar.parseValue({ a: 1 }); // { a: 1 }
 JSONObjectScalar.parseValue([1]);
@@ -125,7 +125,7 @@ is refused rather than dropped, so a value you meant to send is not lost
 silently. As an input it accepts `null` only.
 
 ```ts
-import { VoidScalar } from '@nxgt/graphql-scalars';
+import { VoidScalar } from '@softistx/graphql-scalars';
 
 VoidScalar.parseValue(null); // null
 VoidScalar.parseValue(0);
@@ -138,7 +138,7 @@ Refused as well: `undefined`, `''`, `false`, `{}` and `'null'`.
 
 ```ts
 import { graphql, GraphQLObjectType, GraphQLSchema } from 'graphql';
-import { VoidScalar } from '@nxgt/graphql-scalars';
+import { VoidScalar } from '@softistx/graphql-scalars';
 
 const schema = new GraphQLSchema({
   query: new GraphQLObjectType({
@@ -168,7 +168,7 @@ literal as `JSON` does, then let your schema check the shape:
 ```ts
 import { parseValue } from 'graphql';
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 export const Settings = zodScalar(
   z.object({ theme: z.enum(['light', 'dark']), size: z.int().optional() }),
@@ -188,7 +188,7 @@ modes.
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('JSON', 'JSONObject', 'Void');
 

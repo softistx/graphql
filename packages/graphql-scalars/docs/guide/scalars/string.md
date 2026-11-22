@@ -1,6 +1,6 @@
 # String scalars
 
-The `string` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `string` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -15,7 +15,7 @@ is, not trimmed. "White space" is JavaScript's `\s`: a no-break space
 and is taken.
 
 ```ts
-import { NonEmptyStringScalar } from '@nxgt/graphql-scalars';
+import { NonEmptyStringScalar } from '@softistx/graphql-scalars';
 
 NonEmptyStringScalar.parseValue(' a '); // ' a ', not trimmed
 NonEmptyStringScalar.parseValue('\u00a0');
@@ -36,7 +36,7 @@ sequence, a flag and a keycap each count as one. The typical use is a reaction:
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('Emoji');
 

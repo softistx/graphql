@@ -1,6 +1,6 @@
 // An application's resolvers and schema, behind exported values whose types
 // are inferred: a declaration build must be able to name each one through
-// `@nxgt/graphql-validation` and its peers alone (TS2883 otherwise).
+// `@softistx/graphql-validation` and its peers alone (TS2883 otherwise).
 import {
 	type ArgsSchema,
 	type ArgsSchemaFor,
@@ -16,12 +16,12 @@ import {
 	type Translate,
 	validated,
 	withValidation,
-} from '@nxgt/graphql-validation';
+} from '@softistx/graphql-validation';
 import {
 	checkConstraints,
 	constraintsOn,
 	inputCode,
-} from '@nxgt/graphql-validation/codegen';
+} from '@softistx/graphql-validation/codegen';
 import { buildSchema, GraphQLError } from 'graphql';
 import { z } from 'zod';
 

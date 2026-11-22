@@ -7,7 +7,7 @@ import type { DocumentNode } from 'graphql';
 export interface CodegenZodConfig {
 	/**
 	 * A module exporting `scalarSchemas`, a record of Zod schemas keyed by
-	 * GraphQL scalar name: `'@nxgt/graphql-scalars'`, or a path relative to
+	 * GraphQL scalar name: `'@softistx/graphql-scalars'`, or a path relative to
 	 * the generated file.
 	 */
 	readonly scalarSchemas?: string;

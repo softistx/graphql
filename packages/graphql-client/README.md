@@ -1,4 +1,4 @@
-# @nxgt/graphql-client
+# @softistx/graphql-client
 
 A typed GraphQL client for the documents the graphql-codegen client preset
 writes (`TypedDocumentNode`, or `TypedDocumentString`), built on
@@ -9,7 +9,7 @@ is a typed error.
 ## Install
 
 ```sh
-bun add @nxgt/graphql-client graphql typescript
+bun add @softistx/graphql-client graphql typescript
 ```
 
 Peers, both **required**:
@@ -22,7 +22,7 @@ Peers, both **required**:
 `@nxgt/httpyz` is a dependency; you import its types from it only when you
 pass your own client.
 
-For the React hooks (`@nxgt/graphql-client/react`), two **optional** peers:
+For the React hooks (`@softistx/graphql-client/react`), two **optional** peers:
 
 ```sh
 bun add react
@@ -31,7 +31,7 @@ bun add -d @types/react
 
 | Optional peer | Range | Needed for |
 | --- | --- | --- |
-| `react` | `^19.0.0` | `@nxgt/graphql-client/react` |
+| `react` | `^19.0.0` | `@softistx/graphql-client/react` |
 | `@types/react` | `^19.0.0` | its types |
 
 The root entry never imports `react`: a server or a script that uses the
@@ -72,15 +72,15 @@ preset's options, set in this same `codegen.ts`.
 
 | Subpath | What it holds |
 | --- | --- |
-| `@nxgt/graphql-client` | the client, its errors and the normalized cache |
-| `@nxgt/graphql-client/react` | `GraphQLProvider`, `useClient`, `useQuery`, `useMutation`, `useSubscription`, `useFragment` (React 19) |
+| `@softistx/graphql-client` | the client, its errors and the normalized cache |
+| `@softistx/graphql-client/react` | `GraphQLProvider`, `useClient`, `useQuery`, `useMutation`, `useSubscription`, `useFragment` (React 19) |
 
 ## Usage
 
 ### Create a client, run a query
 
 ```ts
-import { createGraphQLClient } from '@nxgt/graphql-client';
+import { createGraphQLClient } from '@softistx/graphql-client';
 import { graphql } from './gql';
 
 const client = createGraphQLClient({
@@ -135,7 +135,7 @@ See [Over an existing httpyz client](docs/guide/client.md#over-an-existing-httpy
 ### Handle the errors
 
 ```ts
-import { ApiStatusError, ApiUnavailableError, isApiError } from '@nxgt/graphql-client';
+import { ApiStatusError, ApiUnavailableError, isApiError } from '@softistx/graphql-client';
 
 try {
   await client.query(UserQuery, { id: '42' });
@@ -153,7 +153,7 @@ the HTTP status as it came. Type the extensions your API sends by declaration
 merging:
 
 ```ts
-declare module '@nxgt/graphql-client' {
+declare module '@softistx/graphql-client' {
   interface ApiErrorExtensions {
     field?: string; // error.extensions.field: string | undefined
   }
@@ -232,7 +232,7 @@ See [Persisted queries](docs/guide/client.md#persisted-queries) and
 ### Normalized cache (browser)
 
 ```ts
-import { createGraphQLClient, normalizedCache } from '@nxgt/graphql-client';
+import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
 
 const client = createGraphQLClient({
   url: 'https://api.example.com/graphql',
@@ -264,14 +264,14 @@ without `cache` has `client.cache` typed `undefined`. See [Normalized cache](doc
 ### React
 
 ```tsx
-import { createGraphQLClient, normalizedCache } from '@nxgt/graphql-client';
+import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
 import {
   GraphQLProvider,
   useFragment,
   useMutation,
   useQuery,
   useSubscription,
-} from '@nxgt/graphql-client/react';
+} from '@softistx/graphql-client/react';
 
 const client = createGraphQLClient({ url: '/graphql', cache: normalizedCache() });
 // <GraphQLProvider client={client}><App /></GraphQLProvider>

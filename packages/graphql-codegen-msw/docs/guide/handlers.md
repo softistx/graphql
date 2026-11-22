@@ -25,9 +25,9 @@ mutation SignUp($input: SignUpInput!) { signUp(input: $input) { id name } }
 ```
 
 ```ts
-// codegen.ts, beside the client preset and @nxgt/graphql-codegen-zod
+// codegen.ts, beside the client preset and @softistx/graphql-codegen-zod
 'src/generated/msw.ts': {
-	plugins: ['@nxgt/graphql-codegen-msw'],
+	plugins: ['@softistx/graphql-codegen-msw'],
 	config: {
 		endpoint: 'https://api.example.com/graphql',
 		schemasImport: './zod',
@@ -40,7 +40,7 @@ The plugin writes:
 
 ```ts
 import type { GraphQLHandler } from "msw/graphql";
-import { type GraphQLMockResolver, type MockOptions, type InvalidInput, type InputTypes, mockOperation, invalidInputRefusal } from "@nxgt/graphql-codegen-msw/runtime";
+import { type GraphQLMockResolver, type MockOptions, type InvalidInput, type InputTypes, mockOperation, invalidInputRefusal } from "@softistx/graphql-codegen-msw/runtime";
 import type { UserQuery, UserQueryVariables, SignUpMutation, SignUpMutationVariables } from "./graphql";
 import { zUserQueryVariables, zSignUpMutationVariables } from "./zod";
 
@@ -119,7 +119,7 @@ matches an operation by its name, so the mock bundle carries no document.
 
 ### `schemasImport`: the variables' schemas
 
-The file `@nxgt/graphql-codegen-zod` writes. Each handler imports that
+The file `@softistx/graphql-codegen-zod` writes. Each handler imports that
 operation's variables schema, `z<Operation>Variables` (`zUserQueryVariables`),
 which carries every `@constraint` of every argument or input field the
 variable reaches, the input types (`z.strictObject`) and your custom scalars.
@@ -257,7 +257,7 @@ invalid-input answer never names them. The mock answers them as graphql-yoga
   `extensions`: no `code`, no `fields`. The one exception is a value a
   `zodScalar` refuses: its error carries the scalar's
   `{ code: 'INVALID_SCALAR', scalar, reason }` (the scalar's GraphQL name and
-  Zod's issue code), as `@nxgt/graphql-scalars` puts it on the server;
+  Zod's issue code), as `@softistx/graphql-scalars` puts it on the server;
 - the message in graphql 17's wording, every type named as the schema names
   it and graphql's "Did you mean …?" included, located at the variable's
   definition in the query sent;
@@ -324,7 +324,7 @@ are identical, status and body. Where the mock differs:
   the mock refuses it with `invalidInput`'s answer
   (`validation.errors.invalid` by default).
 - **A custom scalar of another make.** The mock words a custom scalar's
-  refusal as a scalar built with `zodScalar` (`@nxgt/graphql-scalars`) does,
+  refusal as a scalar built with `zodScalar` (`@softistx/graphql-scalars`) does,
   `<Name> cannot represent this input: <the schema's first issue>`, which
   holds when the client's schema is the scalar's own. A scalar of another make
   words its refusal its own way (graphql's `Expected value of type "X", found:
@@ -346,7 +346,7 @@ are identical, status and body. Where the mock differs:
 ### `'invalid-input'`, the default
 
 For an API that answers invalid input as one 400 error with a list of fields:
-`invalidInputError` from `@nxgt/graphql-validation`, one field per Zod issue,
+`invalidInputError` from `@softistx/graphql-validation`, one field per Zod issue,
 in the order Zod reports them.
 
 | Field | From the Zod issue |
@@ -367,7 +367,7 @@ in the order Zod reports them.
 A field has no `params`: the bound or the format is not written. These codes
 are the ones the API the mocks stand in for answers; a new param would be an
 addition, a changed code a breaking change. The mapping is
-`@nxgt/graphql-validation`'s `fieldIssueOf`, so a server that answers its own
+`@softistx/graphql-validation`'s `fieldIssueOf`, so a server that answers its own
 Zod parses with it answers the same fields.
 
 Each field's path starts at the variable's name, since the handler parses
@@ -404,7 +404,7 @@ config: { …, translate: '../i18n#translate' }
 
 ```ts
 // src/i18n.ts
-import type { Translate } from '@nxgt/graphql-codegen-msw/runtime';
+import type { Translate } from '@softistx/graphql-codegen-msw/runtime';
 
 export const translate: Translate = (code) => messages[code] ?? code;
 ```
@@ -471,7 +471,7 @@ import {
 	fieldIssueOf,
 	type InvalidInput,
 	invalidInputError,
-} from '@nxgt/graphql-codegen-msw/runtime';
+} from '@softistx/graphql-codegen-msw/runtime';
 import { translate } from '../i18n';
 
 /** The default shape, with the bound as a param on a string's length. */
@@ -615,9 +615,9 @@ subscriptions (`graphql-transport-ws`) are not generated.
 
 ## The runtime
 
-`@nxgt/graphql-codegen-msw/runtime` is what the generated file calls. It
+`@softistx/graphql-codegen-msw/runtime` is what the generated file calls. It
 imports `msw`, `msw/graphql`, `graphql` (to locate the coercion answer's
-errors in the query sent), `zod` and `@nxgt/graphql-validation` at run time, never
+errors in the query sent), `zod` and `@softistx/graphql-validation` at run time, never
 the plugin.
 
 ```ts
@@ -649,7 +649,7 @@ declare function errorResponse(
 ): HttpResponse<{ errors: GraphQLFormattedError[] }>;
 declare function isGraphQLError(value: unknown): value is GraphQLError;
 
-// Re-exported from @nxgt/graphql-validation, as they are there:
+// Re-exported from @softistx/graphql-validation, as they are there:
 // invalidInputError, fieldsError, fieldIssueOf, inputPath,
 // and the types Translate, FieldIssue, FieldError.
 declare function fieldIssueOf(issue: z.core.$ZodIssue): FieldIssue;
@@ -671,7 +671,7 @@ while coercing it included, goes to `invalidInput`.
 
 ```ts
 import { HttpResponse } from 'msw';
-import { invalidInputRefusal, mockOperation } from '@nxgt/graphql-codegen-msw/runtime';
+import { invalidInputRefusal, mockOperation } from '@softistx/graphql-codegen-msw/runtime';
 import { z } from 'zod';
 
 export const mockPing = mockOperation<{ ping: string }, { times?: number | null }>(
@@ -694,7 +694,7 @@ regenerate that file after each upgrade: their shape is internal, and a
 ## The plugin function
 
 ```ts
-import { type CodegenMswConfig, plugin } from '@nxgt/graphql-codegen-msw';
+import { type CodegenMswConfig, plugin } from '@softistx/graphql-codegen-msw';
 
 declare function plugin(
 	schema: GraphQLSchema,

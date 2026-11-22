@@ -1,4 +1,4 @@
-# @nxgt/graphql-scalars documentation
+# @softistx/graphql-scalars documentation
 
 ## Guides
 

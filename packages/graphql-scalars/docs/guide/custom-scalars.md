@@ -8,7 +8,7 @@ see [Scalars](scalars.md).
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 export const Slug = zodScalar(z.string().regex(/^[a-z-]+$/), { name: 'Slug' });
 
@@ -60,7 +60,7 @@ in a map keyed by their name, the way the package types `pickScalars`:
 
 ```ts
 import { z } from 'zod';
-import { type ZodScalar, zodScalar } from '@nxgt/graphql-scalars';
+import { type ZodScalar, zodScalar } from '@softistx/graphql-scalars';
 
 const Slug = zodScalar(z.string().regex(/^[a-z-]+$/), { name: 'Slug' });
 
@@ -88,7 +88,7 @@ the way out has an inverse.
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 // wire: a non-negative integer; resolvers: a bigint
 export const Cents = zodScalar(
@@ -120,7 +120,7 @@ that into a `GraphQLError` with Zod's error as its `originalError`:
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 const Len = zodScalar(
   z.string().transform((s) => s.length),
@@ -137,7 +137,7 @@ Rewrite it as a codec:
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 const Trimmed = zodScalar(
   z.codec(z.string(), z.string(), {
@@ -171,7 +171,7 @@ the scalar sees them.
 ```ts
 import { parseValue } from 'graphql';
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 const Slug = zodScalar(z.string().regex(/^[a-z-]+$/), { name: 'Slug' });
 
@@ -200,7 +200,7 @@ shape, as the package's `JSON` does ([Value scalars](scalars/value.md)).
 ```ts
 import { parseValue } from 'graphql';
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 const Settings = zodScalar(z.object({ theme: z.enum(['light', 'dark']) }), {
   name: 'Settings',
@@ -273,7 +273,7 @@ A money scalar in a schema-first server:
 ```ts
 import { createSchema } from 'graphql-yoga';
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 const Cents = zodScalar(
   z.codec(z.int().nonnegative(), z.bigint(), {

@@ -1,8 +1,8 @@
 // A codegen setup and a mock module holding the plugin, its options and the
 // runtime's builders behind exported values whose types are inferred: a
-// declaration build must name each one through `@nxgt/graphql-codegen-msw`,
+// declaration build must name each one through `@softistx/graphql-codegen-msw`,
 // its `./runtime` subpath and their peers alone (TS2883 otherwise).
-import { type CodegenMswConfig, plugin } from '@nxgt/graphql-codegen-msw';
+import { type CodegenMswConfig, plugin } from '@softistx/graphql-codegen-msw';
 import {
 	badUserInputRefusal,
 	errorResponse,
@@ -16,7 +16,7 @@ import {
 	invalidInputRefusal,
 	mockOperation,
 	type Translate,
-} from '@nxgt/graphql-codegen-msw/runtime';
+} from '@softistx/graphql-codegen-msw/runtime';
 import { buildSchema } from 'graphql';
 import { HttpResponse } from 'msw';
 import { z } from 'zod';

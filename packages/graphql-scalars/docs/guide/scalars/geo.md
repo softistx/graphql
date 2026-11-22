@@ -1,6 +1,6 @@
 # Geo scalars
 
-The `geo` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `geo` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -17,7 +17,7 @@ from -90 to 90 degrees. Accepts `0`, `48.8566`, `-0.5`, `90` and `-90`;
 refuses `90.000001`, `-90.5`, `NaN`, `Infinity`, `"48.8566"` and `null`.
 
 ```ts
-import { LatitudeScalar } from '@nxgt/graphql-scalars';
+import { LatitudeScalar } from '@softistx/graphql-scalars';
 
 LatitudeScalar.parseValue(48.8566); // 48.8566
 LatitudeScalar.parseValue(91);
@@ -35,7 +35,7 @@ from -180 to 180 degrees. Accepts `0`, `2.3522`, `-0.5`, `180` and `-180`;
 refuses `180.000001`, `-180.5`, `NaN`, `Infinity`, `"2.3522"` and `null`.
 
 ```ts
-import { LongitudeScalar } from '@nxgt/graphql-scalars';
+import { LongitudeScalar } from '@softistx/graphql-scalars';
 
 LongitudeScalar.parseValue(2.3522); // 2.3522
 LongitudeScalar.parseValue(200);
@@ -61,7 +61,7 @@ type Place {
 ```
 
 ```ts
-import { LatitudeScalar } from '@nxgt/graphql-scalars';
+import { LatitudeScalar } from '@softistx/graphql-scalars';
 
 // a GeoJSON position, [longitude, latitude], read the wrong way round
 const [a, b] = [151.2093, -33.8688]; // Sydney
@@ -73,7 +73,7 @@ LatitudeScalar.parseValue(a);
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('Latitude', 'Longitude');
 

@@ -1,4 +1,4 @@
-import { checkConstraints } from '@nxgt/graphql-validation/codegen';
+import { checkConstraints } from '@softistx/graphql-validation/codegen';
 import {
 	type GraphQLSchema,
 	isInputObjectType,
@@ -22,7 +22,7 @@ export type { CodegenZodConfig, DocumentFile } from './config';
  * The graphql-codegen plugin: Zod schemas, and their types, for the
  * schema's enums, input types, field arguments, object types, interfaces and
  * unions, and for the variables of each operation in `documents`, with every `@constraint` of
- * `@nxgt/graphql-validation`. It refuses a schema `withValidation` would
+ * `@softistx/graphql-validation`. It refuses a schema `withValidation` would
  * refuse, with the same message.
  */
 export async function plugin(
@@ -60,7 +60,7 @@ export async function plugin(
 	);
 	if (twice)
 		throw new Error(
-			`@nxgt/graphql-codegen-zod: the file would declare ${twice.split(' ')[1]} twice: two GraphQL names, or a type in a cycle and its Input or Wire type, give the same name. Rename one of the GraphQL types or operations, set typesSuffix, or set objects: false or operations: false.`,
+			`@softistx/graphql-codegen-zod: the file would declare ${twice.split(' ')[1]} twice: two GraphQL names, or a type in a cycle and its Input or Wire type, give the same name. Rename one of the GraphQL types or operations, set typesSuffix, or set objects: false or operations: false.`,
 		);
 	const declared = declarations.map(
 		(declaration) => declaration.split(' ')[1] ?? '',
@@ -86,7 +86,7 @@ function assertSdl(schema: GraphQLSchema): void {
 		const bare = inputs.find((input) => !input.astNode);
 		if (bare) {
 			throw new Error(
-				`@nxgt/graphql-codegen-zod: the schema declares @constraint, but ${type.name} has no SDL to read it from (an introspected schema?). Point codegen's schema at the SDL files.`,
+				`@softistx/graphql-codegen-zod: the schema declares @constraint, but ${type.name} has no SDL to read it from (an introspected schema?). Point codegen's schema at the SDL files.`,
 			);
 		}
 	}

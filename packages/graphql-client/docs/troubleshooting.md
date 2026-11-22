@@ -377,7 +377,7 @@ written, or the entity holding it was evicted or reset.
 for you:
 
 ```ts
-import { CacheMissError } from '@nxgt/graphql-client';
+import { CacheMissError } from '@softistx/graphql-client';
 
 try {
   return await client.query(BookQuery, { id }, { fetchPolicy: 'cache-only' });
@@ -396,7 +396,7 @@ are ignored without a cache: every query goes to the network.
 **Fix:**
 
 ```ts
-import { createGraphQLClient, normalizedCache } from '@nxgt/graphql-client';
+import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
 
 const client = createGraphQLClient({ url, cache: normalizedCache() });
 ```
@@ -539,7 +539,7 @@ client.cache!.watch(BookQuery, { id: '1' }, (data) => {
 ## `No GraphQL client: render this component inside <GraphQLProvider client={client}>`
 
 **When:** a component calls `useClient`, `useQuery`, `useMutation`,
-`useSubscription` or `useFragment` (from `@nxgt/graphql-client/react`) with no
+`useSubscription` or `useFragment` (from `@softistx/graphql-client/react`) with no
 `GraphQLProvider` above it. An `Error` thrown during the render.
 **Why:** the hooks take their client from the nearest provider; there is no
 default client. A test rendering a component alone, or a portal or a second

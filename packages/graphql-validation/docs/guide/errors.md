@@ -85,7 +85,7 @@ Map the issues onto form fields by path. A path of `['input', 'address', 'zip']`
 is the field `address.zip` of the `input` argument.
 
 ```ts
-import type { BadUserInputExtensions, ValidationIssue } from '@nxgt/graphql-validation';
+import type { BadUserInputExtensions, ValidationIssue } from '@softistx/graphql-validation';
 
 interface GraphQLErrorJson {
   message: string;
@@ -130,7 +130,7 @@ refinement, an async check. It raises the same error, so a client has one shape
 to handle.
 
 ```ts
-import { validated } from '@nxgt/graphql-validation';
+import { validated } from '@softistx/graphql-validation';
 import { z } from 'zod';
 
 const range = z
@@ -159,7 +159,7 @@ with one issue `{ path: ['to'], message: 'from must not exceed to', code: 'custo
   first, then your schema.
 
 ```ts
-import { validated } from '@nxgt/graphql-validation';
+import { validated } from '@softistx/graphql-validation';
 import { z } from 'zod';
 
 declare const users: { exists(name: string): Promise<boolean> };
@@ -179,7 +179,7 @@ receives the GraphQL context and the field's `info`, and returns the schema or
 its shape, or a promise of either.
 
 ```ts
-import { validated } from '@nxgt/graphql-validation';
+import { validated } from '@softistx/graphql-validation';
 import { z } from 'zod';
 
 type Context = {
@@ -257,7 +257,7 @@ declare function validated<S extends ArgsSchema, TSource = unknown, TContext = u
 For code that validates by hand and wants the same error:
 
 ```ts
-import { badUserInput } from '@nxgt/graphql-validation';
+import { badUserInput } from '@softistx/graphql-validation';
 import { z } from 'zod';
 
 const result = z.object({ code: z.string().length(4) }).safeParse({ code: 'abc' });

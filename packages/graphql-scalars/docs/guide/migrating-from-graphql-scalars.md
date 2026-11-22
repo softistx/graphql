@@ -9,7 +9,7 @@ aliases, and which are not here. The list grows as categories land; see the
 // before
 import { GraphQLPositiveInt } from 'graphql-scalars';
 // after
-import { PositiveIntScalar } from '@nxgt/graphql-scalars';
+import { PositiveIntScalar } from '@softistx/graphql-scalars';
 ```
 
 A scalar `X` here is exported as `XScalar`, and the rules are Zod schemas
@@ -207,7 +207,7 @@ A scalar `X` here is exported as `XScalar`, and the rules are Zod schemas
 A `Long` always leaves as a string, where graphql-scalars writes a number:
 
 ```ts
-import { LongScalar } from '@nxgt/graphql-scalars';
+import { LongScalar } from '@softistx/graphql-scalars';
 
 LongScalar.serialize(9223372036854775807n); // '9223372036854775807'
 ```
@@ -246,7 +246,7 @@ need with `zodScalar`:
 
 ```ts
 import { z } from 'zod';
-import { zodScalar } from '@nxgt/graphql-scalars';
+import { zodScalar } from '@softistx/graphql-scalars';
 
 export const PostalCode = zodScalar(z.string().regex(/^\d{5}$/), {
   name: 'PostalCode',

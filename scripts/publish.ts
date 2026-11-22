@@ -65,7 +65,8 @@ async function readPackages(): Promise<Pkg[]> {
 		const deps = new Set<string>();
 		for (const field of ['dependencies', 'peerDependencies']) {
 			for (const dep of Object.keys(m[field] ?? {})) {
-				if (dep.startsWith('@nxgt/')) deps.add(dep);
+				if (dep.startsWith('@nxgt/') || dep.startsWith('@softistx/'))
+					deps.add(dep);
 			}
 		}
 		pkgs.push({
@@ -103,8 +104,12 @@ export function inDependencyOrder(pkgs: Pkg[]): Pkg[] {
 
 /** Already on the registry at this exact version? Then there is nothing to do. */
 async function isPublished(name: string, version: string): Promise<boolean> {
+	const token = process.env.NPM_TOKEN;
 	const res = await fetch(
 		`${REGISTRY}/${name.replace('/', '%2F')}/${version}`,
+		{
+			headers: token ? { Authorization: `Bearer ${token}` } : {},
+		},
 	).catch(() => null);
 	return res?.ok === true;
 }

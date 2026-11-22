@@ -3,7 +3,7 @@ import type { DocumentNode } from 'graphql';
 /**
  * The plugin's options, under `config` in `codegen.ts`. The naming options
  * mean what they mean to `@graphql-codegen/typescript-operations` and to
- * `@nxgt/graphql-codegen-zod`: set them once at the root of the codegen
+ * `@softistx/graphql-codegen-zod`: set them once at the root of the codegen
  * config, so the three files name each operation alike.
  */
 export interface CodegenMswConfig {
@@ -15,7 +15,7 @@ export interface CodegenMswConfig {
 	 */
 	readonly endpoint?: string;
 	/**
-	 * The file `@nxgt/graphql-codegen-zod` writes, as the generated file
+	 * The file `@softistx/graphql-codegen-zod` writes, as the generated file
 	 * imports it: `'./zod'` (relative to the generated file) or a package.
 	 * Each handler checks its variables with that file's
 	 * `z<Operation>Variables`. Required.

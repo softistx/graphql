@@ -15,7 +15,7 @@ import { type Collected, collectFields, type Selected } from './collect-fields';
 import { builtIns } from './objects-output';
 import type { Writer } from './writer';
 
-const failure = '@nxgt/graphql-codegen-zod:';
+const failure = '@softistx/graphql-codegen-zod:';
 // Where a member's `__typename` goes, filled once its group is known. No
 // GraphQL name and no module path holds a NUL.
 const typename = '\u0000typename\u0000';

@@ -1,5 +1,5 @@
 {
-	"name": "@nxgt/graphql-validation",
+	"name": "@softistx/graphql-validation",
 	"version": "0.9.0",
 	"description": "Validate GraphQL arguments and input fields with @constraint directives, checked by Zod schemas, for graphql 16 and 17",
 	"license": "MIT",

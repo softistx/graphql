@@ -1,9 +1,9 @@
 // An application types its own error extensions by declaration merging, as
 // it would in a `.d.ts` of its own: `field` is then a `string | undefined`
 // on `error.extensions` and on each `error.errors[i].extensions`.
-import { type ApiErrorExtensions, isApiError } from '@nxgt/graphql-client';
+import { type ApiErrorExtensions, isApiError } from '@softistx/graphql-client';
 
-declare module '@nxgt/graphql-client' {
+declare module '@softistx/graphql-client' {
 	interface ApiErrorExtensions {
 		field?: string;
 	}

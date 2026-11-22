@@ -1,6 +1,6 @@
 import type { GraphQLHandler } from "msw/graphql";
 import type { HttpHandler } from "msw";
-import { type SubscriptionExecutor, mockSubscription, type GraphQLMockResolver, type MockOptions, type InvalidInput, type InputTypes, mockOperation, invalidInputRefusal } from "@nxgt/graphql-codegen-msw/runtime";
+import { type SubscriptionExecutor, mockSubscription, type GraphQLMockResolver, type MockOptions, type InvalidInput, type InputTypes, mockOperation, invalidInputRefusal } from "@softistx/graphql-codegen-msw/runtime";
 import { translate } from "./i18n";
 import type { UserQuery, UserQueryVariables, UsersQuery, UsersQueryVariables, SignUpMutation, SignUpMutationVariables } from "./graphql";
 import { zUserQueryVariables, zUsersQueryVariables, zSignUpMutationVariables, zJoinedSubscriptionVariables, zUserChangedSubscriptionVariables } from "./zod";

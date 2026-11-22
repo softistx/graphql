@@ -1,6 +1,6 @@
 # Finance scalars
 
-The `finance` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `finance` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -22,7 +22,7 @@ the package, so a typo is caught before it reaches a bank. The printed form
 is refused, not rewritten: strip the spaces and upper-case on the client.
 
 ```ts
-import { IBANScalar } from '@nxgt/graphql-scalars';
+import { IBANScalar } from '@softistx/graphql-scalars';
 
 IBANScalar.parseValue('FR1420041010050500013M02606'); // 'FR1420041010050500013M02606'
 IBANScalar.parseValue('FR14 2004 1010 0505 0001 3M02 606');
@@ -51,7 +51,7 @@ so a newer Zod 4 may know a code an older one refuses (and the other way
 round for a withdrawn one).
 
 ```ts
-import { CurrencyScalar } from '@nxgt/graphql-scalars';
+import { CurrencyScalar } from '@softistx/graphql-scalars';
 
 CurrencyScalar.parseValue('EUR'); // 'EUR'
 CurrencyScalar.parseValue('eur');
@@ -79,7 +79,7 @@ type Price {
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('IBAN', 'Currency');
 

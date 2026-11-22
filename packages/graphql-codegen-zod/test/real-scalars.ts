@@ -1,7 +1,7 @@
-// Every scalar of @nxgt/graphql-scalars, alone and in a list, generated
+// Every scalar of @softistx/graphql-scalars, alone and in a list, generated
 // against its real scalarSchemas record: `test/generated-scalars.ts` is
 // what the plugin writes for it, typechecked with the package.
-import { scalarResolvers, scalarTypeDefs } from '@nxgt/graphql-scalars';
+import { scalarResolvers, scalarTypeDefs } from '@softistx/graphql-scalars';
 import { buildSchema, parse } from 'graphql';
 import { plugin } from '../src/index';
 
@@ -34,7 +34,7 @@ export function generatedScalars(): Promise<string> {
 	return plugin(
 		schema,
 		documents,
-		{ scalarSchemas: '@nxgt/graphql-scalars' },
+		{ scalarSchemas: '@softistx/graphql-scalars' },
 		{ outputFile: 'test/generated-scalars.ts' },
 	);
 }

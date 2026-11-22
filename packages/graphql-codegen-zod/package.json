@@ -1,7 +1,7 @@
 {
-	"name": "@nxgt/graphql-codegen-zod",
+	"name": "@softistx/graphql-codegen-zod",
 	"version": "0.4.1",
-	"description": "A graphql-codegen plugin that writes Zod schemas from your SDL — inputs, enums, field arguments, operation variables, operation results and output types — with the @constraint rules of @nxgt/graphql-validation",
+	"description": "A graphql-codegen plugin that writes Zod schemas from your SDL — inputs, enums, field arguments, operation variables, operation results and output types — with the @constraint rules of @softistx/graphql-validation",
 	"license": "MIT",
 	"type": "module",
 	"main": "./dist/index.js",
@@ -57,11 +57,11 @@
 		]
 	},
 	"dependencies": {
-		"@nxgt/graphql-validation": "workspace:^",
+		"@softistx/graphql-validation": "workspace:^",
 		"change-case": "^5.4.4"
 	},
 	"devDependencies": {
-		"@nxgt/graphql-scalars": "workspace:^",
+		"@softistx/graphql-scalars": "workspace:^",
 		"@nxgt/zod": "^0.2.0",
 		"@types/bun": "^1.4.0",
 		"graphql": "16.11.0",

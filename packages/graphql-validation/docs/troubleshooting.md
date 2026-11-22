@@ -13,7 +13,7 @@ is the one a client sees.
 
 ## Install
 
-### `TS2307: Cannot find module '@nxgt/graphql-validation'` (or its types)
+### `TS2307: Cannot find module '@softistx/graphql-validation'` (or its types)
 
 **When:** type-checking an import of the package.
 **Why:** the package is ESM with an `exports` map, which `moduleResolution`
@@ -24,7 +24,7 @@ is the one a client sees.
 { "compilerOptions": { "moduleResolution": "bundler" } }
 ```
 
-### `TS2305: Module '"@nxgt/graphql-validation"' has no exported member 'constraintTypeDefs'`
+### `TS2305: Module '"@softistx/graphql-validation"' has no exported member 'constraintTypeDefs'`
 
 **When:** type-checking an import of the package under `moduleResolution`
 `nodenext` or `node16`, with a version before 0.2.1.
@@ -33,7 +33,7 @@ extension, which `nodenext` does not resolve, so no export was found.
 **Fix:** upgrade, or use `bundler` until you can.
 
 ```bash
-bun add @nxgt/graphql-validation@latest
+bun add @softistx/graphql-validation@latest
 ```
 
 ## Startup
@@ -70,7 +70,7 @@ has nothing to narrow: only `String`, `ID`, `Int`, `Float` and lists take
 rules. The message names the place (`In.at`, `Query.check(input:)`) and the
 type. This is checked in every input type, even one no argument reaches.
 **Fix:** remove the directive; check a custom scalar in its own definition (for
-example with `@nxgt/graphql-scalars`), or on a field with [`validated`](guide/errors.md#validated).
+example with `@softistx/graphql-scalars`), or on a field with [`validated`](guide/errors.md#validated).
 
 ### `Unknown @constraint format "siret". Known formats: byte, date, date-time, email, ipv4, ipv6, uri, uuid.`
 
@@ -128,7 +128,7 @@ const formatSchemas = { code: z.string().regex(/^[0-9]+$/) }; // not .transform(
 ### `The format "code" cannot be run: its definition reads type: 'string' but it has no safeParseAsync, check, refine or catch, so it is not a schema of zod 4's classic API. Pass the schema z.string() or a string format returns, not an object shaped like one.`
 
 **When:** calling `withValidation` (or generating with
-`@nxgt/graphql-codegen-zod`) with `formats` whose value has a string
+`@softistx/graphql-codegen-zod`) with `formats` whose value has a string
 schema's definition (`_zod.def.type` is `'string'`) but not the methods of
 Zod's classic API: an object built by hand, a test double shaped like a
 schema, or a `zod/mini` schema. A record typed loosely (`as never`, `any`)
@@ -148,7 +148,7 @@ const formatSchemas = { code: z.string().regex(/^[0-9]+$/) }; // not { _zod: { d
 ### `The format "slug" rewrites the value (.trim(), .toLowerCase(), .toUpperCase(), .normalize(), .slugify(), .overwrite(), z.url(), z.httpUrl() or z.coerce.string()): refuse what is not canonical with .regex() or .refine() instead, so the server and the client check the value as it was sent.`
 
 **When:** calling `withValidation` (or generating with
-`@nxgt/graphql-codegen-zod`) with a format whose schema rewrites the value:
+`@softistx/graphql-codegen-zod`) with a format whose schema rewrites the value:
 `.trim()`, `.toLowerCase()`, `.toUpperCase()`, `.normalize()`, `.slugify()`
 or `.overwrite()`; `z.url()`, `z.httpUrl()` or `.url()`, which trim the value
 and drop its tabs and newlines (`z.url({ normalize: true })` rewrites it
@@ -202,12 +202,12 @@ wraps nothing and does not throw.
 ### `@constraint(format: "siret") is one of the application's formats: its source is the code generator's to write, through inputCode's format option.`
 
 **When:** a code generator calls `inputCode` from
-`@nxgt/graphql-validation/codegen` on a field whose format is one of yours,
+`@softistx/graphql-validation/codegen` on a field whose format is one of yours,
 without `options.format`.
 **Why:** your format exists as a schema, not as source this package can
 write: only the generator knows where the generated file imports it from.
 **Fix:** pass `format`, returning the source of your schema; the other rules
-are chained on it. `@nxgt/graphql-codegen-zod` 0.3 does this for you
+are chained on it. `@softistx/graphql-codegen-zod` 0.3 does this for you
 (`formatSchemas: './formats'`).
 
 ```ts
@@ -236,7 +236,7 @@ project and list that instead:
 ```yaml
 schema:
   - src/**/*.graphql
-  - node_modules/@nxgt/graphql-validation/graphql/constraint.graphqls
+  - node_modules/@softistx/graphql-validation/graphql/constraint.graphqls
 ```
 
 ```sh

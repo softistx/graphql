@@ -32,42 +32,42 @@ const refusals: [string, CodegenMswConfig, string][] = [
 	[
 		'no endpoint',
 		without('endpoint'),
-		"@nxgt/graphql-codegen-msw: endpoint is not set; set it to the URL your client sends its operations to, e.g. endpoint: 'https://api.example.com/graphql', or a path msw matches on any origin: '*/graphql'.",
+		"@softistx/graphql-codegen-msw: endpoint is not set; set it to the URL your client sends its operations to, e.g. endpoint: 'https://api.example.com/graphql', or a path msw matches on any origin: '*/graphql'.",
 	],
 	[
 		'a blank endpoint',
 		{ ...base, endpoint: ' ' },
-		"@nxgt/graphql-codegen-msw: endpoint is not set; set it to the URL your client sends its operations to, e.g. endpoint: 'https://api.example.com/graphql', or a path msw matches on any origin: '*/graphql'.",
+		"@softistx/graphql-codegen-msw: endpoint is not set; set it to the URL your client sends its operations to, e.g. endpoint: 'https://api.example.com/graphql', or a path msw matches on any origin: '*/graphql'.",
 	],
 	[
 		'no schemasImport',
 		without('schemasImport'),
-		"@nxgt/graphql-codegen-msw: schemasImport is not set; point it at the file @nxgt/graphql-codegen-zod writes, as this file imports it, e.g. schemasImport: './zod'.",
+		"@softistx/graphql-codegen-msw: schemasImport is not set; point it at the file @softistx/graphql-codegen-zod writes, as this file imports it, e.g. schemasImport: './zod'.",
 	],
 	[
 		'no typesImport',
 		without('typesImport'),
-		"@nxgt/graphql-codegen-msw: typesImport is not set; point it at the module that exports each operation's result and variables types, as this file imports it: './graphql' for the client preset, or the file typescript-operations writes.",
+		"@softistx/graphql-codegen-msw: typesImport is not set; point it at the module that exports each operation's result and variables types, as this file imports it: './graphql' for the client preset, or the file typescript-operations writes.",
 	],
 	[
 		'an invalidInput that is neither a choice nor module#export',
 		{ ...base, invalidInput: 'invalidInput' },
-		"@nxgt/graphql-codegen-msw: invalidInput is \"invalidInput\"; write 'invalid-input', 'bad-user-input' or '<module>#<export>', e.g. './invalid-input#invalidInput'.",
+		"@softistx/graphql-codegen-msw: invalidInput is \"invalidInput\"; write 'invalid-input', 'bad-user-input' or '<module>#<export>', e.g. './invalid-input#invalidInput'.",
 	],
 	[
 		'a translate that is not module#export',
 		{ ...base, translate: './i18n' },
-		"@nxgt/graphql-codegen-msw: translate is \"./i18n\"; write '<module>#<export>', e.g. './i18n#translate'.",
+		"@softistx/graphql-codegen-msw: translate is \"./i18n\"; write '<module>#<export>', e.g. './i18n#translate'.",
 	],
 	[
 		'translate beside another invalidInput',
 		{ ...base, invalidInput: 'bad-user-input', translate: './i18n#translate' },
-		'@nxgt/graphql-codegen-msw: translate words the default invalidInput\'s messages only, and invalidInput is "bad-user-input". Remove translate, or translate inside your own function.',
+		'@softistx/graphql-codegen-msw: translate words the default invalidInput\'s messages only, and invalidInput is "bad-user-input". Remove translate, or translate inside your own function.',
 	],
 	[
 		'an unknown namingConvention',
 		{ ...base, namingConvention: 'my-module#myCase' },
-		"@nxgt/graphql-codegen-msw: namingConvention \"my-module#myCase\" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of camelCase, capitalCase, constantCase, dotCase, headerCase, noCase, paramCase, pascalCase, pathCase, sentenceCase, snakeCase, lowerCase, upperCase, lowerCaseFirst, upperCaseFirst.",
+		"@softistx/graphql-codegen-msw: namingConvention \"my-module#myCase\" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of camelCase, capitalCase, constantCase, dotCase, headerCase, noCase, paramCase, pascalCase, pathCase, sentenceCase, snakeCase, lowerCase, upperCase, lowerCaseFirst, upperCaseFirst.",
 	],
 ];
 
@@ -76,7 +76,7 @@ const refusals: [string, CodegenMswConfig, string][] = [
  * iterator and its stale generated file.
  */
 const elsewhere = [
-	'@nxgt/graphql-codegen-msw: the file would declare mockGetUserQuery twice: two operations give it the same name. Rename one of them.',
+	'@softistx/graphql-codegen-msw: the file would declare mockGetUserQuery twice: two operations give it the same name. Rename one of them.',
 	iteratorMessage('User'),
 	STALE_FILE,
 ];

@@ -6,7 +6,7 @@ export type { NamingConfig, OperationKind } from './naming';
  * The name of the schema the plugin writes for an operation's variables, from
  * the plugin's own `config`: `zGetHttpThingQueryVariables`. The plugin names
  * its schemas through the same `Naming.variablesSchema`, so a companion plugin
- * importing this from `@nxgt/graphql-codegen-zod/naming` always agrees with
+ * importing this from `@softistx/graphql-codegen-zod/naming` always agrees with
  * the generated file.
  */
 export function variablesSchemaName(

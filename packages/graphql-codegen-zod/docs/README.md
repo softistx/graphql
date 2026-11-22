@@ -1,4 +1,4 @@
-# @nxgt/graphql-codegen-zod documentation
+# @softistx/graphql-codegen-zod documentation
 
 ## Guides
 

@@ -1,4 +1,4 @@
-import { constraintsOn } from '@nxgt/graphql-validation/codegen';
+import { constraintsOn } from '@softistx/graphql-validation/codegen';
 import {
 	type GraphQLEnumType,
 	type GraphQLInputObjectType,

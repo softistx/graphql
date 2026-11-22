@@ -5,14 +5,14 @@ name: Deprecate
 # once anyone may depend on it; deprecating it is how its installers are told.
 #
 # Run it by hand: Actions → Deprecate → Run workflow, or
-#   gh workflow run deprecate.yml -f versions='@nxgt/a@1.0.0 @nxgt/b@1.0.0' -f message='…'
+#   gh workflow run deprecate.yml -f versions='@softistx/a@1.0.0 @softistx/b@1.0.0' -f message='…'
 # An empty message lifts a deprecation.
 
 on:
   workflow_dispatch:
     inputs:
       versions:
-        description: 'Exact versions, space-separated: @nxgt/<name>@<x.y.z>'
+        description: 'Exact versions, space-separated: @softistx/<name>@<x.y.z> (or legacy @nxgt/)'
         required: true
         type: string
       message:
@@ -50,8 +50,8 @@ jobs:
           for spec in $VERSIONS; do
             # Exact versions in this scope only: a range here would deprecate
             # every version it matches.
-            if ! [[ "$spec" =~ ^@nxgt/[a-z0-9-]+@[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::$spec is not @nxgt/<name>@<x.y.z>"
+            if ! [[ "$spec" =~ ^@(nxgt|softistx)/[a-z0-9-]+@[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::$spec is not @nxgt/<name>@<x.y.z> or @softistx/<name>@<x.y.z>"
               exit 1
             fi
           done

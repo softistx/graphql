@@ -35,8 +35,8 @@ const config: CodegenConfig = {
 	documents: 'src/operations/**/*.graphql',
 	generates: {
 		'src/generated/zod.ts': {
-			plugins: ['@nxgt/graphql-codegen-zod'],
-			config: { scalarSchemas: '@nxgt/graphql-scalars' },
+			plugins: ['@softistx/graphql-codegen-zod'],
+			config: { scalarSchemas: '@softistx/graphql-scalars' },
 		},
 	},
 };
@@ -199,11 +199,11 @@ Any other module string (`'my-module#myCase'`) throws, see
 
 A companion plugin that imports the generated variables schemas (a manifest, a
 client wrapper) needs the exact name this plugin wrote. Do not copy the rules:
-`@nxgt/graphql-codegen-zod/naming` exports the function the plugin itself
+`@softistx/graphql-codegen-zod/naming` exports the function the plugin itself
 names them with.
 
 ```ts
-import { variablesSchemaName } from '@nxgt/graphql-codegen-zod/naming';
+import { variablesSchemaName } from '@softistx/graphql-codegen-zod/naming';
 
 const config = { dedupeOperationSuffix: true }; // the same `config` as the plugin's
 
@@ -448,12 +448,12 @@ A custom scalar needs a Zod schema from you, mapped in one of two ways:
 
 | Option | Type | Effect |
 | --- | --- | --- |
-| `scalarSchemas` | `string` | a module exporting a `scalarSchemas` record keyed by GraphQL name; `@nxgt/graphql-scalars` exports one from 0.4.0, `@nxgt/zod` from 0.1.0 |
+| `scalarSchemas` | `string` | a module exporting a `scalarSchemas` record keyed by GraphQL name; `@softistx/graphql-scalars` exports one from 0.4.0, `@nxgt/zod` from 0.1.0 |
 | `zodScalars` | `Record<string, string>` | `'<module>#<export>'` for one scalar; wins over the record |
 
 ```ts
 config: {
-	scalarSchemas: '@nxgt/graphql-scalars',
+	scalarSchemas: '@softistx/graphql-scalars',
 	zodScalars: { Money: './money#moneySchema' }, // nodenext: './money.js#moneySchema'
 }
 ```
@@ -461,7 +461,7 @@ config: {
 ```ts
 // what the generated file imports
 import { z } from "zod";
-import { scalarSchemas } from "@nxgt/graphql-scalars";
+import { scalarSchemas } from "@softistx/graphql-scalars";
 import { moneySchema } from "./money";
 ```
 
@@ -473,7 +473,7 @@ price: moneySchema,
 ### On a client: `@nxgt/zod`
 
 `@nxgt/zod` exports the same `scalarSchemas` record, with the rules of
-`@nxgt/graphql-scalars`, and does not depend on `graphql`. A client that only
+`@softistx/graphql-scalars`, and does not depend on `graphql`. A client that only
 runs the generated file imports it instead, and keeps `graphql` out of its
 bundle:
 
@@ -488,7 +488,7 @@ import { scalarSchemas } from "@nxgt/zod";
 ```
 
 The generated schemas are the same either way; only the import changes. The
-SDL codegen reads still comes from `@nxgt/graphql-scalars`
+SDL codegen reads still comes from `@softistx/graphql-scalars`
 (`bunx nxgt-graphql-scalars typedefs --out`), so a client installs it as a
 devDependency and `@nxgt/zod` as a dependency. Everything codegen needs is a
 devDependency too, so `graphql` never reaches the bundle: the generated file
@@ -496,7 +496,7 @@ imports only `zod` and `@nxgt/zod`.
 
 ```sh
 bun add @nxgt/zod zod
-bun add -d @nxgt/graphql-codegen-zod @nxgt/graphql-validation @nxgt/graphql-scalars
+bun add -d @softistx/graphql-codegen-zod @softistx/graphql-validation @softistx/graphql-scalars
 bun add -d graphql @graphql-codegen/cli typescript
 ```
 
@@ -524,7 +524,7 @@ later.
 
 ## Your own formats
 
-`@nxgt/graphql-validation` 0.3 takes formats of your own:
+`@softistx/graphql-validation` 0.3 takes formats of your own:
 `withValidation(schema, { formats })`, a record of Zod string schemas that
 `@constraint(format: "...")` may name beside the built-in ones. The plugin
 reads the same record, mapped in one of two ways:
@@ -536,7 +536,7 @@ reads the same record, mapped in one of two ways:
 
 ```ts
 // src/formats.ts, shared by the server and codegen
-import type { FormatSchemas } from '@nxgt/graphql-validation';
+import type { FormatSchemas } from '@softistx/graphql-validation';
 import { z } from 'zod';
 
 export const formatSchemas = {
@@ -705,7 +705,7 @@ export const zUser: z.ZodType<User, UserWire> = z.object({
 - **A field the type does not declare is dropped** (`z.object`): a newer
   server's extra field does not fail a parse.
 - **Custom scalars are decoded:** `User['joined']` is a `Date` with
-  `@nxgt/graphql-scalars`; `z.input<typeof zUser>` has the wire `string`.
+  `@softistx/graphql-scalars`; `z.input<typeof zUser>` has the wire `string`.
 - **Every field is written**, arguments ignored: `User` is the whole type, as
   `@graphql-codegen/typescript` writes it.
 - **Nesting goes through getters**, so types refer to each other in any
@@ -778,7 +778,7 @@ export type UserFieldsFragment = z.output<typeof zUserFieldsFragment>;
 ```
 
 - **Custom scalars are decoded:** `joined` is a `Date` with
-  `@nxgt/graphql-scalars`.
+  `@softistx/graphql-scalars`.
 - **`z.object`:** a field the selection does not name is dropped, so a newer
   server's extra field does not fail a parse.
 - **A fragment spread is inlined** into the operation: `author` holds
@@ -881,13 +881,13 @@ fails generation. Without `@constraint` it works.
 The plugin refuses a schema `withValidation` would refuse, with the same
 message: a rule on the wrong type, `@constraint` on an output field, two
 declarations of the directive. Those messages are in
-[`@nxgt/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
+[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
 The messages of this plugin are in [Troubleshooting](../troubleshooting.md).
 
 ## The plugin function
 
 ```ts
-import { plugin, type CodegenZodConfig, type DocumentFile } from '@nxgt/graphql-codegen-zod';
+import { plugin, type CodegenZodConfig, type DocumentFile } from '@softistx/graphql-codegen-zod';
 
 declare function plugin(
 	schema: GraphQLSchema,

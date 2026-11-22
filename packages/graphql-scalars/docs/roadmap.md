@@ -1,6 +1,6 @@
 # Roadmap
 
-Where `@nxgt/graphql-scalars` is going. A direction, not a commitment: the
+Where `@softistx/graphql-scalars` is going. A direction, not a commitment: the
 version an item shipped in is the only number on this page. Items under Next
 and Later are candidates, not promises.
 
@@ -68,7 +68,7 @@ Release 0.4.0:
 
 - **`scalarSchemas`** — the schema behind each scalar, keyed by its GraphQL
   name and typed exactly, for code generated from a GraphQL schema
-  (`@nxgt/graphql-codegen-zod`); each scalar carries its own as `.schema`.
+  (`@softistx/graphql-codegen-zod`); each scalar carries its own as `.schema`.
   See [the guide](guide/scalars.md#keyed-by-graphql-name).
 
 Release 0.3.0:

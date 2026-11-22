@@ -14,7 +14,7 @@ schemas report.
 
 ## Configuration
 
-### `@nxgt/graphql-codegen-zod: namingConvention "my-module#myCase" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of camelCase, capitalCase, constantCase, dotCase, headerCase, noCase, paramCase, pascalCase, pathCase, sentenceCase, snakeCase, lowerCase, upperCase, lowerCaseFirst, upperCaseFirst.`
+### `@softistx/graphql-codegen-zod: namingConvention "my-module#myCase" is not one this plugin reads. Use 'keep', a function, or 'change-case-all#<case>' with one of camelCase, capitalCase, constantCase, dotCase, headerCase, noCase, paramCase, pascalCase, pathCase, sentenceCase, snakeCase, lowerCase, upperCase, lowerCaseFirst, upperCaseFirst.`
 
 **When:** running codegen with a `namingConvention` string that names another module, or a case not in the list. The string in the message is what you wrote.
 **Why:** the plugin reads the forms the typescript plugins take for type names, but only `change-case-all` and `change-case` cases; it does not load a module.
@@ -28,7 +28,7 @@ config: { namingConvention: (name) => name.toUpperCase() }
 
 ## Scalars
 
-### `@nxgt/graphql-codegen-zod: the scalar Money is not in zodScalars, and no scalarSchemas is set. Map it: zodScalars: { Money: './module#export' }, or set scalarSchemas: '@nxgt/graphql-scalars'.`
+### `@softistx/graphql-codegen-zod: the scalar Money is not in zodScalars, and no scalarSchemas is set. Map it: zodScalars: { Money: './module#export' }, or set scalarSchemas: '@softistx/graphql-scalars'.`
 
 **When:** running codegen on a schema with a custom scalar (here `Money`),
 on an input or, since 0.2.0, on an object type's field or in an operation's
@@ -45,7 +45,7 @@ either alone still reads it, wherever an operation selects the scalar.
 config: { zodScalars: { Money: './money#moneySchema' } }
 ```
 
-### `@nxgt/graphql-codegen-zod: the scalar Money is neither in zodScalars nor in @nxgt/graphql-scalars's scalarSchemas. Map it: zodScalars: { Money: './module#export' }, or set scalarSchemas: '@nxgt/graphql-scalars'.`
+### `@softistx/graphql-codegen-zod: the scalar Money is neither in zodScalars nor in @softistx/graphql-scalars's scalarSchemas. Map it: zodScalars: { Money: './module#export' }, or set scalarSchemas: '@softistx/graphql-scalars'.`
 
 **When:** running codegen with `scalarSchemas` set, on a scalar the record has
 no key for. The module path in the message is the one you configured.
@@ -54,12 +54,12 @@ no key for. The module path in the message is the one you configured.
 
 ```ts
 config: {
-	scalarSchemas: '@nxgt/graphql-scalars',
+	scalarSchemas: '@softistx/graphql-scalars',
 	zodScalars: { Money: './money#moneySchema' },
 }
 ```
 
-### `@nxgt/graphql-codegen-zod: zodScalars.Money is "moneySchema"; write it '<module>#<export>', e.g. './money#moneySchema'.`
+### `@softistx/graphql-codegen-zod: zodScalars.Money is "moneySchema"; write it '<module>#<export>', e.g. './money#moneySchema'.`
 
 **When:** running codegen with a `zodScalars` entry that is not `module#export`.
 **Why:** the entry needs a module and an export name on either side of the
@@ -70,11 +70,11 @@ last `#`; the one in the message has none, or an empty side.
 config: { zodScalars: { Money: './money#moneySchema' } }
 ```
 
-### `@nxgt/graphql-codegen-zod: @nxgt/graphql-scalars exports no scalarSchemas record.`
+### `@softistx/graphql-codegen-zod: @softistx/graphql-scalars exports no scalarSchemas record.`
 
 **When:** running codegen with `scalarSchemas` set.
 **Why:** the module loaded, but exports no `scalarSchemas` object. The module
-path in the message is the one you configured. For `@nxgt/graphql-scalars`,
+path in the message is the one you configured. For `@softistx/graphql-scalars`,
 the record is exported from 0.4.0; an older version has none.
 **Fix:** upgrade the package, or export the record yourself.
 
@@ -93,7 +93,7 @@ Your own `@constraint(format: "...")` values, from `formatSchemas` and
 `zodFormats`. The plugin loads them at generation, so each module must be one
 graphql-codegen can import.
 
-### `@nxgt/graphql-codegen-zod: cannot load ./formats (formatSchemas): …`
+### `@softistx/graphql-codegen-zod: cannot load ./formats (formatSchemas): …`
 
 The full message goes on: `<the loader's own error>. The plugin checks your
 formats as withValidation does, so it must import them: point formatSchemas at
@@ -136,7 +136,7 @@ and the client accepts it. The plugin refuses it as `withValidation` does
 export const skuSchema = z.string().regex(/^SKU-[0-9]{4}$/, 'Invalid SKU');
 ```
 
-### `@nxgt/graphql-codegen-zod: ./formats exports no formatSchemas record.`
+### `@softistx/graphql-codegen-zod: ./formats exports no formatSchemas record.`
 
 **When:** running codegen with `formatSchemas` set. The module path in the
 message is the one you configured.
@@ -153,7 +153,7 @@ export const formatSchemas = {
 };
 ```
 
-### `@nxgt/graphql-codegen-zod: zodFormats.slug is "slugSchema"; write it '<module>#<export>', e.g. './slug#slugSchema'.`
+### `@softistx/graphql-codegen-zod: zodFormats.slug is "slugSchema"; write it '<module>#<export>', e.g. './slug#slugSchema'.`
 
 **When:** running codegen with a `zodFormats` entry that is not
 `module#export`.
@@ -165,7 +165,7 @@ last `#`; the one in the message has none, or an empty side.
 config: { zodFormats: { slug: './slug#slugSchema' } }
 ```
 
-### `@nxgt/graphql-codegen-zod: ./slug exports no slugSchema (zodFormats.slug).`
+### `@softistx/graphql-codegen-zod: ./slug exports no slugSchema (zodFormats.slug).`
 
 **When:** running codegen with a `zodFormats` entry whose module loaded but
 has no export of that name.
@@ -198,11 +198,11 @@ is a built-in one (`The format "email" is built in: give yours another
 name.`), a schema that is not a Zod string schema, and a default value its
 format refuses (`The default value of Query.a(s:) breaks its @constraint`);
 each is in
-[`@nxgt/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
+[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
 
 ## Operations
 
-### `@nxgt/graphql-codegen-zod: SignUp's $input has a type the schema does not define.`
+### `@softistx/graphql-codegen-zod: SignUp's $input has a type the schema does not define.`
 
 **When:** running codegen on a document.
 **Why:** the operation (`SignUp`) declares a variable (`$input`) of a type the
@@ -215,7 +215,7 @@ document.
 mutation SignUp($input: SignUpInput!) { signUp(input: $input) }
 ```
 
-### `@nxgt/graphql-codegen-zod: Bare.search selects the abstract type SearchResult without __typename for User. Select __typename there, so the result tells its members apart.`
+### `@softistx/graphql-codegen-zod: Bare.search selects the abstract type SearchResult without __typename for User. Select __typename there, so the result tells its members apart.`
 
 **When:** running codegen on a named operation or a fragment. The operation
 (or `fragment <Name>`), the path, the type and the member in the message are
@@ -234,7 +234,7 @@ query Bare { search(text: "a") { ... on User { id } } }
 query Bare { search(text: "a") { __typename ... on User { id } } }
 ```
 
-### `@nxgt/graphql-codegen-zod: Keys.search selects __typename under a different key for each member of SearchResult (t, k). Select it under one key for every member, so the result tells its members apart.`
+### `@softistx/graphql-codegen-zod: Keys.search selects __typename under a different key for each member of SearchResult (t, k). Select it under one key for every member, so the result tells its members apart.`
 
 **When:** running codegen on an operation or a fragment. The path, the type
 and the keys in the message are yours.
@@ -247,7 +247,7 @@ and the keys in the message are yours.
 query Keys { search(text: "a") { ... on User { t: __typename id } ... on Post { k: __typename title } } }
 ```
 
-### `@nxgt/graphql-codegen-zod: Both($v:) is passed to Query.e(v:) (format: "email") and to Query.u(v:) (format: "uuid"), whose schemas cannot both apply. Use one variable for each.`
+### `@softistx/graphql-codegen-zod: Both($v:) is passed to Query.e(v:) (format: "email") and to Query.u(v:) (format: "uuid"), whose schemas cannot both apply. Use one variable for each.`
 
 **When:** running codegen on an operation that passes one variable to two
 places whose `@constraint(format:)` differ. The operation, variable and places
@@ -266,7 +266,7 @@ query Both($e: String, $u: String) { e(v: $e) u(v: $u) }
 differs from this plugin's for the `config` in use (`dedupeOperationSuffix`,
 `namingConvention`, `typesPrefix`, ...).
 **Fix:** call `variablesSchemaName(config, operationName, operationKind)` from
-`@nxgt/graphql-codegen-zod/naming` with the plugin's own `config`, instead of
+`@softistx/graphql-codegen-zod/naming` with the plugin's own `config`, instead of
 copying the rules. See [Naming](guide/output.md#computing-a-name-from-another-plugin).
 
 ## The generated file
@@ -294,16 +294,16 @@ config: {
 }
 ```
 
-### `TS2305: Module '"@nxgt/graphql-scalars"' has no exported member 'scalarSchemas'`
+### `TS2305: Module '"@softistx/graphql-scalars"' has no exported member 'scalarSchemas'`
 
 **When:** type-checking the generated file under `moduleResolution`
-`nodenext` or `node16`, with `scalarSchemas: '@nxgt/graphql-scalars'`.
-**Why:** `@nxgt/graphql-scalars` before 0.4.1 ships declarations that
+`nodenext` or `node16`, with `scalarSchemas: '@softistx/graphql-scalars'`.
+**Why:** `@softistx/graphql-scalars` before 0.4.1 ships declarations that
 `nodenext` does not resolve.
 **Fix:** upgrade it to 0.4.1 or later.
 
 ```bash
-bun add @nxgt/graphql-scalars@latest
+bun add @softistx/graphql-scalars@latest
 ```
 
 ### `TS2305: Module '"@nxgt/zod"' has no exported member 'scalarSchemas'`
@@ -341,7 +341,7 @@ writing to the same file.
 
 ```ts
 generates: {
-	'src/generated/zod.ts': { plugins: ['@nxgt/graphql-codegen-zod'] },
+	'src/generated/zod.ts': { plugins: ['@softistx/graphql-codegen-zod'] },
 }
 ```
 
@@ -368,7 +368,7 @@ field. The variables object itself ignores an extra variable, as `graphql` does.
 
 ## The schema
 
-### `@nxgt/graphql-codegen-zod: the file would declare FilterInput twice: two GraphQL names, or a type in a cycle and its Input or Wire type, give the same name. Rename one of the GraphQL types or operations, set typesSuffix, or set objects: false or operations: false.`
+### `@softistx/graphql-codegen-zod: the file would declare FilterInput twice: two GraphQL names, or a type in a cycle and its Input or Wire type, give the same name. Rename one of the GraphQL types or operations, set typesSuffix, or set objects: false or operations: false.`
 
 **When:** running codegen on a schema where two declarations of the same kind
 get one name:
@@ -392,7 +392,7 @@ input Filter { and: [Filter] }
 input FilterFields { a: Int } # was FilterInput
 ```
 
-### `@nxgt/graphql-codegen-zod: the default of Query.a(n:) holds 9007199254740993, which a JavaScript number cannot keep exact. Write it as a string, if its scalar takes one.`
+### `@softistx/graphql-codegen-zod: the default of Query.a(n:) holds 9007199254740993, which a JavaScript number cannot keep exact. Write it as a string, if its scalar takes one.`
 
 **When:** running codegen on an argument, input field or variable whose
 default is an integer past `Number.MAX_SAFE_INTEGER`, given to an `ID` or a
@@ -406,7 +406,7 @@ server hands the scalar every digit.
 type Query { a(n: Long = "9007199254740993"): Int }
 ```
 
-### `@nxgt/graphql-codegen-zod: the schema declares @constraint, but Query has no SDL to read it from (an introspected schema?). Point codegen's schema at the SDL files.`
+### `@softistx/graphql-codegen-zod: the schema declares @constraint, but Query has no SDL to read it from (an introspected schema?). Point codegen's schema at the SDL files.`
 
 **When:** running codegen on a schema that declares `@constraint` but was
 introspected or loaded from a URL. The type in the message is the first found.
@@ -424,7 +424,7 @@ schema: 'src/schema/**/*.graphql',
 The plugin refuses a schema `withValidation` would refuse, with the same
 message, for example `@constraint(minLength) on Query.a(n:) needs a String or
 an ID, not Int.`. Each is explained, with its fix, in
-[`@nxgt/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
+[`@softistx/graphql-validation`'s troubleshooting](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-validation/docs/troubleshooting.md).
 
 ### No error, and nothing is constrained
 
@@ -434,5 +434,5 @@ plugin reads none; plain types are still generated, without a warning.
 **Fix:** add the directive to the schema codegen loads.
 
 ```ts
-import { constraintTypeDefs } from '@nxgt/graphql-validation';
+import { constraintTypeDefs } from '@softistx/graphql-validation';
 ```

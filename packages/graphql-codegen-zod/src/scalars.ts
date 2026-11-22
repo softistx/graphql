@@ -59,7 +59,7 @@ export class ScalarSources {
 			? `neither in zodScalars nor in ${record}'s scalarSchemas`
 			: 'not in zodScalars, and no scalarSchemas is set';
 		throw new Error(
-			`@nxgt/graphql-codegen-zod: the scalar ${type.name} is ${where}. Map it: zodScalars: { ${type.name}: './module#export' }, or set scalarSchemas: '@nxgt/graphql-scalars'.`,
+			`@softistx/graphql-codegen-zod: the scalar ${type.name} is ${where}. Map it: zodScalars: { ${type.name}: './module#export' }, or set scalarSchemas: '@softistx/graphql-scalars'.`,
 		);
 	}
 }
@@ -72,14 +72,14 @@ async function recordKeys(
 		const record = (await importModule(module, outputFile))['scalarSchemas'];
 		if (typeof record !== 'object' || record === null) {
 			throw new Error(
-				`@nxgt/graphql-codegen-zod: ${module} exports no scalarSchemas record.`,
+				`@softistx/graphql-codegen-zod: ${module} exports no scalarSchemas record.`,
 			);
 		}
 		return new Set(Object.keys(record));
 	} catch (error) {
 		if (
 			error instanceof Error &&
-			error.message.startsWith('@nxgt/graphql-codegen-zod:')
+			error.message.startsWith('@softistx/graphql-codegen-zod:')
 		)
 			throw error;
 		return undefined;

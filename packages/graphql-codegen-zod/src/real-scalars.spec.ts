@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { scalarResolvers } from '@nxgt/graphql-scalars';
+import { scalarResolvers } from '@softistx/graphql-scalars';
 import { buildSchema, type GraphQLScalarType, graphql } from 'graphql';
 import * as generated from '../test/generated-scalars';
 import { fieldOf, generatedScalars, sdl } from '../test/real-scalars';
@@ -10,7 +10,7 @@ const GENERATED = new URL('../test/generated-scalars.ts', import.meta.url);
 /** What the resolver last received. */
 let received: unknown;
 
-/** The schema served with @nxgt/graphql-scalars' resolvers, as an app does. */
+/** The schema served with @softistx/graphql-scalars' resolvers, as an app does. */
 function server() {
 	const schema = buildSchema(sdl);
 	for (const [name, resolver] of Object.entries(scalarResolvers)) {

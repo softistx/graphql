@@ -1,4 +1,4 @@
-# @nxgt/graphql-validation
+# @softistx/graphql-validation
 
 Validate GraphQL arguments and input fields with `@constraint` directives
 written in your schema. Each directive becomes a Zod schema that checks the
@@ -10,7 +10,7 @@ GraphQL Yoga, Apollo Server).
 ## Install
 
 ```sh
-bun add @nxgt/graphql-validation graphql zod typescript
+bun add @softistx/graphql-validation graphql zod typescript
 ```
 
 Peers, all **required**:
@@ -42,7 +42,7 @@ or `makeExecutableSchema` from `@graphql-tools/schema` as below), then call
 
 ```ts
 import { makeExecutableSchema } from '@graphql-tools/schema';
-import { constraintTypeDefs, withValidation } from '@nxgt/graphql-validation';
+import { constraintTypeDefs, withValidation } from '@softistx/graphql-validation';
 
 const typeDefs = [
   constraintTypeDefs,
@@ -100,7 +100,7 @@ export const formatSchemas = {
 
 ```ts
 import { makeExecutableSchema } from '@graphql-tools/schema';
-import { constraintTypeDefs, withValidation } from '@nxgt/graphql-validation';
+import { constraintTypeDefs, withValidation } from '@softistx/graphql-validation';
 import { formatSchemas } from './formats';
 
 const typeDefs = [
@@ -175,7 +175,7 @@ takes a function in place of the schema, `(context, info) => schema`, called on 
 call; what it throws reaches the client as it is. See [Errors](docs/guide/errors.md#a-schema-that-reads-the-context).
 
 ```ts
-import { validated } from '@nxgt/graphql-validation';
+import { validated } from '@softistx/graphql-validation';
 import { z } from 'zod';
 
 const resolvers = {
@@ -202,7 +202,7 @@ does the same for a refusal of your own (a 409 conflict) that names the
 fields at fault. Neither changes what `withValidation` raises.
 
 ```ts
-import { inputPath, invalidInputError, type Translate } from '@nxgt/graphql-validation';
+import { inputPath, invalidInputError, type Translate } from '@softistx/graphql-validation';
 
 // Your catalogue: code and params in, the message in the request's language out.
 const t: Translate = (code, params) => i18n.t(code, params);
@@ -226,7 +226,7 @@ but an `extensions` among them is replaced. From a Zod parse,
 `invalid-format`, …):
 
 ```ts
-import { fieldIssueOf, invalidInputError } from '@nxgt/graphql-validation';
+import { fieldIssueOf, invalidInputError } from '@softistx/graphql-validation';
 
 const result = PersonInput.safeParse(input);
 if (!result.success)
@@ -241,7 +241,7 @@ field's location) into the same error, and returns any other error as it is
 `params`, under the argument's own key (`{ max }`, `{ exclusiveMin }`, …):
 
 ```ts
-import { invalidInputOf } from '@nxgt/graphql-validation';
+import { invalidInputOf } from '@softistx/graphql-validation';
 
 // in a graphql-yoga plugin
 const plugin = {
@@ -293,7 +293,7 @@ query before any resolver runs; `maxFields` bounds the breadth they leave open
 (thousands of aliases of a cheap field).
 
 ```ts
-import { maxDepth, maxFields, maxListCost } from '@nxgt/graphql-validation';
+import { maxDepth, maxFields, maxListCost } from '@softistx/graphql-validation';
 import { parse, specifiedRules, validate } from 'graphql';
 
 const rules = [
@@ -306,7 +306,7 @@ const errors = validate(schema, parse(query), [...specifiedRules, ...rules]);
 
 ```ts
 // graphql-yoga
-import { maxDepth, maxFields, maxListCost } from '@nxgt/graphql-validation';
+import { maxDepth, maxFields, maxListCost } from '@softistx/graphql-validation';
 import { createYoga } from 'graphql-yoga';
 
 const yoga = createYoga({
@@ -359,7 +359,7 @@ The package ships the directive as a file; add it to your `graphql.config.yml`:
 ```yaml
 schema:
   - src/**/*.graphql
-  - node_modules/@nxgt/graphql-validation/graphql/constraint.graphqls
+  - node_modules/@softistx/graphql-validation/graphql/constraint.graphqls
 ```
 
 If your IDE does not index `node_modules`, or you want the file committed with
@@ -410,8 +410,8 @@ the directive declared is this package's. Both at once throw
 | `ArgsSchema`, `ArgsSchemaFor`, `SchemaOf` | the types `validated` accepts: the schema or shape, and that or the function building it from the context |
 | `WithValidationOptions`, `FormatSchemas`, `OwnFormats`, `StringSchema`, `FormatName` | the types of `withValidation`'s options: a record of string schemas, with no built-in format name (`FormatName`) |
 
-`@nxgt/graphql-validation/codegen` is for a code generator, such as
-[`@nxgt/graphql-codegen-zod`](https://www.npmjs.com/package/@nxgt/graphql-codegen-zod): it writes the schemas `withValidation` builds as source, and
+`@softistx/graphql-validation/codegen` is for a code generator, such as
+[`@softistx/graphql-codegen-zod`](https://www.npmjs.com/package/@softistx/graphql-codegen-zod): it writes the schemas `withValidation` builds as source, and
 refuses the schemas `withValidation` refuses. A server does not need it.
 
 | Export | Is |
@@ -423,7 +423,7 @@ refuses the schemas `withValidation` refuses. A server does not need it.
 | `Constraint` | `{ rule, value }`, one `@constraint` argument. Of `rule`, read `argument` (`'minItems'`, `'format'`, …), `target` (`'list'` for `minItems`/`maxItems`, else what the rule narrows) and `base` (`true` for `format`, which picks the schema the others narrow); the rest is internal |
 
 ```ts
-import { checkConstraints, constraintsOn, inputCode } from '@nxgt/graphql-validation/codegen';
+import { checkConstraints, constraintsOn, inputCode } from '@softistx/graphql-validation/codegen';
 
 const directive = checkConstraints(schema); // throws what withValidation would
 const arg = schema.getMutationType()!.getFields().signUp!.args[0]!;

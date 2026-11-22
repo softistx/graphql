@@ -11,9 +11,9 @@ import type { FormatSchemas, OwnFormats } from './formats/registry';
 import { constraintOf } from './rules';
 
 // Symbol.for: two copies of the package in one tree still wrap a field once.
-const wrapped = Symbol.for('@nxgt/graphql-validation/wrapped');
+const wrapped = Symbol.for('@softistx/graphql-validation/wrapped');
 // The formats a schema was wrapped with, kept on the schema itself.
-const wrappedWith = Symbol.for('@nxgt/graphql-validation/formats');
+const wrappedWith = Symbol.for('@softistx/graphql-validation/formats');
 
 /** What `withValidation` takes besides the schema. */
 export interface WithValidationOptions<

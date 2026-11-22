@@ -1,6 +1,6 @@
 # Number scalars
 
-The `number` category of `@nxgt/graphql-scalars`. Every scalar's export is
+The `number` category of `@softistx/graphql-scalars`. Every scalar's export is
 `<Name>Scalar` and its schema `<name>Schema`; [the scalars guide](../scalars.md)
 covers what they share.
 
@@ -32,7 +32,7 @@ A float literal is refused, even a whole one such as `1.0`, as GraphQL's `Int`
 refuses it.
 
 ```ts
-import { PositiveIntScalar } from '@nxgt/graphql-scalars';
+import { PositiveIntScalar } from '@softistx/graphql-scalars';
 
 PositiveIntScalar.parseValue(2147483648);
 // throws: PositiveInt cannot represent this input: Too big: expected number to be <=2147483647
@@ -50,7 +50,7 @@ import {
   NonPositiveIntScalar,
   PositiveFloatScalar,
   NegativeFloatScalar,
-} from '@nxgt/graphql-scalars';
+} from '@softistx/graphql-scalars';
 
 NonNegativeIntScalar.parseValue(0); // 0
 NonNegativeIntScalar.parseValue(-1);
@@ -119,7 +119,7 @@ is not GraphQL's `Int`: a query may write it as a literal, but a client's own
 `Long` or `BigInt`.
 
 ```ts
-import { SafeIntScalar } from '@nxgt/graphql-scalars';
+import { SafeIntScalar } from '@softistx/graphql-scalars';
 
 SafeIntScalar.parseValue(9007199254740992);
 // throws: SafeInt cannot represent this input: Too big: expected int to be <=9007199254740991
@@ -131,7 +131,7 @@ Export `PortScalar`, schema `portSchema`. A number on both sides. A TCP or UDP
 port, 0 to 65535; refuses `-1`, `65536` and `80.5`.
 
 ```ts
-import { PortScalar } from '@nxgt/graphql-scalars';
+import { PortScalar } from '@softistx/graphql-scalars';
 
 PortScalar.parseValue(65536);
 // throws: Port cannot represent this input: Too big: expected number to be <=65535
@@ -150,7 +150,7 @@ A `bigint` is not a wire value: passed as a variable from server code
 (`graphql({ variableValues: { v: 5n } })`), it is refused; pass `'5'`.
 
 ```ts
-import { LongScalar } from '@nxgt/graphql-scalars';
+import { LongScalar } from '@softistx/graphql-scalars';
 
 LongScalar.parseValue('9223372036854775807'); // 9223372036854775807n
 LongScalar.parseValue(42); // 42n
@@ -171,7 +171,7 @@ and the scalar writes the string. A non-integer, or a `number` past 2^53 that
 may already have lost digits, is refused, never rounded:
 
 ```ts
-import { LongScalar } from '@nxgt/graphql-scalars';
+import { LongScalar } from '@softistx/graphql-scalars';
 
 LongScalar.serialize(42); // '42'
 LongScalar.serialize('42'); // '42'
@@ -188,7 +188,7 @@ write it as a string, `"9223372036854775807"`, or pass a variable.
 
 ```ts
 import { createSchema } from 'graphql-yoga';
-import { pickScalars } from '@nxgt/graphql-scalars';
+import { pickScalars } from '@softistx/graphql-scalars';
 
 const { typeDefs, resolvers } = pickScalars('Long');
 
@@ -206,7 +206,7 @@ range: an integer of any size, a `bigint` in resolvers and a decimal string on
 the wire.
 
 ```ts
-import { BigIntScalar } from '@nxgt/graphql-scalars';
+import { BigIntScalar } from '@softistx/graphql-scalars';
 
 BigIntScalar.parseValue('123456789012345678901234567890'); // a bigint
 BigIntScalar.serialize(2n ** 80n); // '1208925819614629174706176'

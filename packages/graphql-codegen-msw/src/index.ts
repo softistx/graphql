@@ -9,13 +9,13 @@ import { type CheckedOptions, checkedOptions } from './options';
 export type { CodegenMswConfig, DocumentFile } from './config';
 
 /** Where the generated file takes `mockOperation` and the refusals from. */
-const RUNTIME = '@nxgt/graphql-codegen-msw/runtime';
+const RUNTIME = '@softistx/graphql-codegen-msw/runtime';
 
 /**
  * The graphql-codegen plugin: one msw handler factory per named query and
  * mutation of `documents`, `mock<Operation>(resolver, options?)`, typed with
  * the operation's result and variables types, its variables checked with
- * `@nxgt/graphql-codegen-zod`'s schema before the resolver runs. The schema
+ * `@softistx/graphql-codegen-zod`'s schema before the resolver runs. The schema
  * gives the input types the variables reach, written once as `inputTypes`
  * for the answer to a value graphql refuses.
  */
@@ -35,7 +35,7 @@ export function plugin(
 	);
 	if (twice) {
 		throw new Error(
-			`@nxgt/graphql-codegen-msw: the file would declare ${twice} twice: two operations give it the same name. Rename one of them.`,
+			`@softistx/graphql-codegen-msw: the file would declare ${twice} twice: two operations give it the same name. Rename one of them.`,
 		);
 	}
 	const imports = new Imports([

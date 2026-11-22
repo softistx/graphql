@@ -2,7 +2,7 @@ import {
 	type Constraint,
 	type InputCodeOptions,
 	inputCode,
-} from '@nxgt/graphql-validation/codegen';
+} from '@softistx/graphql-validation/codegen';
 import {
 	type ConstValueNode,
 	type GraphQLDirective,
@@ -35,7 +35,7 @@ export interface ValueCode {
  * Writes the schema of a value of a GraphQL input type: an argument, an
  * input field, an operation variable. Enums and input objects are named by
  * their schema, custom scalars come from their mapping, and the rest is
- * `@nxgt/graphql-validation`'s `inputCode`, constraints included.
+ * `@softistx/graphql-validation`'s `inputCode`, constraints included.
  */
 export class Writer {
 	readonly directive: GraphQLDirective | undefined;

@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
-import { constraintTypeDefs, withValidation } from '@nxgt/graphql-validation';
+import {
+	constraintTypeDefs,
+	withValidation,
+} from '@softistx/graphql-validation';
 import {
 	buildClientSchema,
 	buildSchema,
@@ -27,7 +30,7 @@ const received = new Map<string, unknown>();
 /** The fixture's schema served behind withValidation, resolvers answering. */
 function server() {
 	const schema = buildSchema(sdl);
-	// DateTime decodes as a server with @nxgt/graphql-scalars does.
+	// DateTime decodes as a server with @softistx/graphql-scalars does.
 	// graphql 17 reads coerceInputValue, graphql 16 parseValue.
 	const dateTime = schema.getType('DateTime') as GraphQLScalarType & {
 		coerceInputValue?: (value: unknown) => unknown;
@@ -569,7 +572,7 @@ describe('plugin', () => {
 	test('fails on a custom scalar it cannot map, naming it', async () => {
 		const schema = tiny('scalar Money\ntype Query { a(m: Money): Int }');
 		await expect(plugin(schema, [])).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: the scalar Money is not in zodScalars, and no scalarSchemas is set.',
+			'@softistx/graphql-codegen-zod: the scalar Money is not in zodScalars, and no scalarSchemas is set.',
 		);
 		await expect(
 			plugin(schema, [], { zodScalars: { Money: 'moneySchema' } }),
@@ -680,7 +683,7 @@ describe('plugin, refusing what it cannot write faithfully', () => {
 			{ document: parse('query Both($v: String) { e(v: $v) u(v: $v) }') },
 		];
 		await expect(plugin(schema, operations)).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: Both($v:) is passed to Query.e(v:) (format: "email") and to Query.u(v:) (format: "uuid"), whose schemas cannot both apply. Use one variable for each.',
+			'@softistx/graphql-codegen-zod: Both($v:) is passed to Query.e(v:) (format: "email") and to Query.u(v:) (format: "uuid"), whose schemas cannot both apply. Use one variable for each.',
 		);
 	});
 
@@ -691,7 +694,7 @@ describe('plugin, refusing what it cannot write faithfully', () => {
 			),
 		);
 		await expect(plugin(schema, [])).rejects.toThrow(
-			"@nxgt/graphql-codegen-zod: the schema declares @constraint, but Query has no SDL to read it from (an introspected schema?). Point codegen's schema at the SDL files.",
+			"@softistx/graphql-codegen-zod: the schema declares @constraint, but Query has no SDL to read it from (an introspected schema?). Point codegen's schema at the SDL files.",
 		);
 	});
 
@@ -881,7 +884,7 @@ describe('the generated file, operation results', () => {
 			},
 		];
 		await expect(plugin(schema, keys, config, info)).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: Keys.search selects __typename under a different key for each member of SearchResult (t, k). Select it under one key for every member, so the result tells its members apart.',
+			'@softistx/graphql-codegen-zod: Keys.search selects __typename under a different key for each member of SearchResult (t, k). Select it under one key for every member, so the result tells its members apart.',
 		);
 		const conditional = [
 			{
@@ -947,7 +950,7 @@ describe('the generated file, operation results', () => {
 			},
 		];
 		await expect(plugin(schema, bare, config, info)).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: Bare.search selects the abstract type SearchResult without __typename for User. Select __typename there, so the result tells its members apart.',
+			'@softistx/graphql-codegen-zod: Bare.search selects the abstract type SearchResult without __typename for User. Select __typename there, so the result tells its members apart.',
 		);
 	});
 
@@ -991,7 +994,7 @@ describe('plugin, naming', () => {
 		).toBe('SignUpInput');
 		expect(await name('change-case-all#constantCase')).toBe('SIGN_UP_INPUT');
 		await expect(name('my-module#myCase')).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: namingConvention "my-module#myCase" is not one this plugin reads.',
+			'@softistx/graphql-codegen-zod: namingConvention "my-module#myCase" is not one this plugin reads.',
 		);
 	});
 
@@ -1017,7 +1020,7 @@ describe('plugin, naming', () => {
 				},
 			),
 		).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: the default of Query.a(n:) holds 9007199254740993, which a JavaScript number cannot keep exact. Write it as a string, if its scalar takes one.',
+			'@softistx/graphql-codegen-zod: the default of Query.a(n:) holds 9007199254740993, which a JavaScript number cannot keep exact. Write it as a string, if its scalar takes one.',
 		);
 		// An Int or a Float rounds on the server too: written as it is.
 		const float = await plugin(
@@ -1036,7 +1039,7 @@ describe('plugin, naming', () => {
 				[],
 			),
 		).rejects.toThrow(
-			'@nxgt/graphql-codegen-zod: the file would declare FilterInput twice: two GraphQL names, or a type in a cycle and its Input or Wire type, give the same name. Rename one of the GraphQL types or operations, set typesSuffix, or set objects: false or operations: false.',
+			'@softistx/graphql-codegen-zod: the file would declare FilterInput twice: two GraphQL names, or a type in a cycle and its Input or Wire type, give the same name. Rename one of the GraphQL types or operations, set typesSuffix, or set objects: false or operations: false.',
 		);
 	});
 

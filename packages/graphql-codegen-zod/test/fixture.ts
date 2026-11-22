@@ -1,7 +1,7 @@
 // The schema and operations the plugin's specs generate from: every kind of
 // type, constraint and default the plugin writes. `test/generated.ts` is
 // what the plugin writes for them, typechecked with the package.
-import { constraintTypeDefs } from '@nxgt/graphql-validation';
+import { constraintTypeDefs } from '@softistx/graphql-validation';
 import { buildSchema, parse } from 'graphql';
 
 export const sdl = `${constraintTypeDefs}

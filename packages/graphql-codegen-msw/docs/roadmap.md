@@ -1,6 +1,6 @@
 # Roadmap
 
-What `@nxgt/graphql-codegen-msw` is heading for, phrased as what you get.
+What `@softistx/graphql-codegen-msw` is heading for, phrased as what you get.
 
 ## Now
 
@@ -33,9 +33,9 @@ Candidates, not commitments.
   subscription sent with `Accept: text/event-stream` through
   `@nxgt/msw-graphql`'s executor, from the schema's `Subscription` resolvers.
 - **The first release** — 0.1.0. One typed msw 3 handler per named query
-  and mutation, its variables checked with `@nxgt/graphql-codegen-zod`'s
+  and mutation, its variables checked with `@softistx/graphql-codegen-zod`'s
   schemas, a value the API cannot coerce answered as graphql-yoga answers it
   (every type named from the schema, graphql's suggestions included), and a
   constraint answered as one 400 error with a list of fields (the mapping of
-  `@nxgt/graphql-validation`'s `fieldIssueOf`), as `BAD_USER_INPUT`, or by a
+  `@softistx/graphql-validation`'s `fieldIssueOf`), as `BAD_USER_INPUT`, or by a
   function of yours.

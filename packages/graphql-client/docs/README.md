@@ -1,4 +1,4 @@
-# @nxgt/graphql-client documentation
+# @softistx/graphql-client documentation
 
 ## Guide
 

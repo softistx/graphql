@@ -10,7 +10,7 @@ raise: those still throw `BAD_USER_INPUT`.
 ## The error
 
 ```ts
-import { invalidInputError } from '@nxgt/graphql-validation';
+import { invalidInputError } from '@softistx/graphql-validation';
 
 throw invalidInputError(
   [
@@ -78,7 +78,7 @@ A check that needs the database, or a rule your schema cannot say, ends with
 the same error:
 
 ```ts
-import { type FieldIssue, invalidInputError } from '@nxgt/graphql-validation';
+import { type FieldIssue, invalidInputError } from '@softistx/graphql-validation';
 
 const resolvers = {
   Mutation: {
@@ -112,7 +112,7 @@ The codes are also exported as `FIELD_CODES` (`FIELD_CODES.tooShort`, …),
 for your translations.
 
 ```ts
-import { fieldIssueOf, invalidInputError } from '@nxgt/graphql-validation';
+import { fieldIssueOf, invalidInputError } from '@softistx/graphql-validation';
 import { z } from 'zod';
 
 const PersonInput = z.object({
@@ -132,13 +132,13 @@ if (!result.success)
 //         person.email (validation.errors.invalid-format)
 ```
 
-[`@nxgt/graphql-codegen-msw`](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-codegen-msw/docs/guide/handlers.md)'s
+[`@softistx/graphql-codegen-msw`](https://github.com/softistx/nxgt-graphql/blob/develop/packages/graphql-codegen-msw/docs/guide/handlers.md)'s
 mocks apply the same mapping by default, so a mocked refusal reads as the
 server's. For a code of your own, or params (`{ min: 2 }`), map the issue
 yourself and keep `fieldIssueOf` for the rest:
 
 ```ts
-import { type FieldIssue, fieldIssueOf } from '@nxgt/graphql-validation';
+import { type FieldIssue, fieldIssueOf } from '@softistx/graphql-validation';
 
 const issueOf = (issue: z.core.$ZodIssue): FieldIssue =>
   issue.code === 'too_small' && issue.origin === 'string'
@@ -170,7 +170,7 @@ The exclusive bounds keep their own keys, so a message can say "more than
 {exclusiveMin}" rather than "at least {min}" for a refused `0`.
 
 ```ts
-import { invalidInputOf } from '@nxgt/graphql-validation';
+import { invalidInputOf } from '@softistx/graphql-validation';
 
 const plugin = {
   onExecute: () => ({
@@ -206,7 +206,7 @@ For a refusal of your own that is not a 400, a 409 conflict for instance,
 that still points at the fields at fault:
 
 ```ts
-import { fieldsError } from '@nxgt/graphql-validation';
+import { fieldsError } from '@softistx/graphql-validation';
 
 throw fieldsError(
   'person.errors.duplicate',
