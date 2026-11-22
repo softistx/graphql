@@ -1,5 +1,11 @@
 # @nxgt/graphql-scalars
 
+## 0.8.0
+
+### Minor Changes
+
+- [#163](https://github.com/softistx/nxgt-graphql/pull/163) [`1949e77`](https://github.com/softistx/nxgt-graphql/commit/1949e77c492d6326285a317fc5f725b65d708707) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Renamed from `@nxgt/graphql-client`, `@nxgt/graphql-scalars`, `@nxgt/graphql-validation`, `@nxgt/graphql-codegen-zod` and `@nxgt/graphql-codegen-msw`. Change the scope in your imports and `package.json`; nothing else changes. The `@nxgt` names are no longer published.
+
 ## 0.7.1
 
 ### Patch Changes

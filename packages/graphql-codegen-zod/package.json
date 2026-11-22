@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/graphql-codegen-zod",
-	"version": "0.4.1",
+	"version": "0.5.0",
 	"description": "A graphql-codegen plugin that writes Zod schemas from your SDL — inputs, enums, field arguments, operation variables, operation results and output types — with the @constraint rules of @softistx/graphql-validation",
 	"license": "MIT",
 	"type": "module",
