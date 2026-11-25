@@ -198,14 +198,15 @@ function multipart(
 	let cancelled = false;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let wake: (() => void) | undefined;
+	let onAbort: (() => void) | undefined;
 	const stop = () => {
 		if (cancelled) return;
 		cancelled = true;
 		clearTimeout(timer);
 		wake?.();
+		if (onAbort) signal.removeEventListener('abort', onAbort);
 		return iterator.return?.();
 	};
-	signal.addEventListener('abort', () => void stop(), { once: true });
 	const pause = () =>
 		delay > 0
 			? new Promise<void>((resolve) => {
@@ -214,6 +215,23 @@ function multipart(
 				})
 			: undefined;
 	return new ReadableStream<Uint8Array>({
+		start(controller) {
+			// An abort ends the stream with the abort's reason, so a pending
+			// read settles; an iterator that fails to return is not reported.
+			onAbort = () => {
+				void Promise.resolve(stop())
+					.catch(() => {})
+					.then(() => {
+						try {
+							controller.error(signal.reason);
+						} catch {
+							// Already closed or errored.
+						}
+					});
+			};
+			if (signal.aborted) onAbort();
+			else signal.addEventListener('abort', onAbort, { once: true });
+		},
 		async pull(controller) {
 			if (cancelled) return;
 			if (!started) {
@@ -232,6 +250,7 @@ function multipart(
 				}
 			}
 			controller.enqueue(encoder.encode('--\r\n'));
+			if (onAbort) signal.removeEventListener('abort', onAbort);
 			controller.close();
 		},
 		async cancel() {

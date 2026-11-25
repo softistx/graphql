@@ -302,6 +302,90 @@ describe('the multipart answer', () => {
 		expect(calls).toEqual({ next: 0, return: 1 });
 	});
 
+	const abortable = (
+		signal: AbortSignal,
+		counts: { next: number; return: number },
+		failReturn = false,
+	) =>
+		incrementalAnswer(
+			HttpResponse.json({ data: DATA }),
+			{
+				query: PROFILE,
+				operationName: 'UserProfile',
+				variables: { id: 'u_1' },
+				request: new Request('http://localhost/graphql', {
+					method: 'POST',
+					headers: { accept: 'multipart/mixed' },
+					signal,
+				}),
+			},
+			{
+				delay: 300,
+				execute: () => ({
+					initialResult: { data: {}, hasNext: true },
+					subsequentResults: {
+						[Symbol.asyncIterator]: () => ({
+							next: () => {
+								counts.next++;
+								return Promise.resolve({
+									done: false,
+									value: { hasNext: false },
+								});
+							},
+							return: () => {
+								counts.return++;
+								return failReturn
+									? Promise.reject(new Error('return failed'))
+									: Promise.resolve({ done: true, value: undefined });
+							},
+						}),
+					},
+				}),
+			},
+		);
+
+	test('an abort during a delay settles the pending read, with no next()', async () => {
+		const counts = { next: 0, return: 0 };
+		const controller = new AbortController();
+		const response = await abortable(controller.signal, counts);
+		if (!response?.body) throw new Error('no multipart answer');
+		const reader = response.body.getReader();
+		await reader.read();
+		await reader.read();
+		const pending = reader.read();
+		await Bun.sleep(20);
+		controller.abort(new Error('gone'));
+		await expect(pending).rejects.toThrow('gone');
+		await Bun.sleep(350);
+		expect(counts).toEqual({ next: 0, return: 1 });
+	});
+
+	test('an already aborted request produces nothing', async () => {
+		const counts = { next: 0, return: 0 };
+		const response = await abortable(
+			AbortSignal.abort(new Error('early')),
+			counts,
+		);
+		if (!response?.body) throw new Error('no multipart answer');
+		await expect(response.body.getReader().read()).rejects.toThrow('early');
+		expect(counts.next).toBe(0);
+	});
+
+	test('an iterator whose return() throws leaks no rejection', async () => {
+		const counts = { next: 0, return: 0 };
+		const controller = new AbortController();
+		const response = await abortable(controller.signal, counts, true);
+		if (!response?.body) throw new Error('no multipart answer');
+		const reader = response.body.getReader();
+		await reader.read();
+		await reader.read();
+		const pending = reader.read();
+		await Bun.sleep(20);
+		controller.abort(new Error('gone'));
+		await expect(pending).rejects.toThrow('gone');
+		expect(counts.return).toBe(1);
+	});
+
 	test('an unparsable query is left to the JSON answer', async () => {
 		const response = await incrementalAnswer(
 			HttpResponse.json({ data: DATA }),

@@ -1139,7 +1139,8 @@ packages/graphql-codegen-msw/test/
   `InvalidInput` so a misfit function fails there.
 - **The root entry never imports msw.** graphql-codegen loads `.`; only
   `src/runtime/` imports `msw`, `zod` at run time, `graphql` (`parse`,
-  `GraphQLError`, to locate the coercion answer's errors) and
+  `visit`, `Kind`, `GraphQLError`, and `import * as` for graphql 17's optional
+  `experimentalExecuteIncrementally`, absent from 16) and
   `@softistx/graphql-validation`. The coercion wording is the runtime's own,
   never graphql's coercion functions: the application's `graphql` may be
   16, the reference is 17.
