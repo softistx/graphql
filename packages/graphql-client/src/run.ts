@@ -157,14 +157,24 @@ export async function* incrementalQuery(
 	try {
 		const operation = operationFor(document, 'query', transport, cache);
 		if (!isIncremental(operation)) {
-			const data = await plainQuery(
-				context,
-				document,
-				operation,
-				variables,
-				call,
-			);
-			yield { data, errors: [], hasNext: false };
+			try {
+				const data = await plainQuery(
+					context,
+					document,
+					operation,
+					variables,
+					call,
+				);
+				yield { data, errors: [], hasNext: false };
+			} catch (error) {
+				// Errors are states here, as for a part: only a 401 reaches the hook.
+				if (!(error instanceof ApiError)) throw error;
+				if (error.status === 401) {
+					notified = true;
+					await context.onFailure(error);
+				}
+				yield { data: error.data, errors: error.errors, hasNext: false };
+			}
 			return;
 		}
 		for await (const state of incrementalStates(

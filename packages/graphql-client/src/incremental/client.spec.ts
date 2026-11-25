@@ -647,6 +647,43 @@ describe('queryIncremental on a plain document', () => {
 		await drain(client.queryIncremental(PlainQuery));
 		expect(api.sent).toHaveLength(1);
 	});
+
+	test('yields a { data, errors } reply as a state, not a throw', async () => {
+		const api = server(() =>
+			Response.json({
+				data: { user: { id: '1' } },
+				errors: [{ message: 'Partial' }],
+			}),
+		);
+		const client = clientOf(api);
+		const states = await drain(client.queryIncremental(PlainQuery));
+		expect(states).toHaveLength(1);
+		expect(states[0]?.data).toEqual({ user: { id: '1' } });
+		expect(states[0]?.errors.map((e) => e.message)).toEqual(['Partial']);
+		expect(states[0]?.hasNext).toBe(false);
+	});
+
+	test('a 401 is a state, and calls onUnauthenticated once', async () => {
+		const calls: unknown[] = [];
+		const api = server(() =>
+			Response.json({
+				data: null,
+				errors: [
+					{ message: 'Signed out', extensions: { http: { status: 401 } } },
+				],
+			}),
+		);
+		const client = clientOf(api, {
+			onUnauthenticated: (error) => {
+				calls.push(error);
+			},
+		});
+		const states = await drain(client.queryIncremental(PlainQuery));
+		expect(states).toHaveLength(1);
+		expect(states[0]?.errors[0]?.message).toBe('Signed out');
+		expect(calls).toHaveLength(1);
+		expect((calls[0] as ApiError).status).toBe(401);
+	});
 });
 
 describe('a client without group()', () => {
