@@ -40,7 +40,11 @@ export function mockSubscription(
 	execute: SubscriptionExecutor,
 	options: MockOptions = {},
 ): HttpHandler {
-	const { endpoint = operation.endpoint, ...handlerOptions } = options;
+	const {
+		endpoint = operation.endpoint,
+		incremental: _incremental,
+		...handlerOptions
+	} = options;
 	const where = { type: operation.type, name: operation.name };
 	return http.post(
 		endpoint,

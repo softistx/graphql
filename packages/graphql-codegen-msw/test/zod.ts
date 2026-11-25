@@ -91,6 +91,11 @@ export const zUsersQueryVariables = z.object({
 });
 export type UsersQueryVariables = z.input<typeof zUsersQueryVariables>;
 
+export const zUserProfileQueryVariables = z.object({
+	id: z.string().min(3),
+});
+export type UserProfileQueryVariables = z.input<typeof zUserProfileQueryVariables>;
+
 export const zSignUpMutationVariables = z.object({
 	get input() {
 		return zSignUpInput;
@@ -123,6 +128,15 @@ export const zUsersQuery = z.object({
 	})),
 });
 export type UsersQuery = z.output<typeof zUsersQuery>;
+
+export const zUserProfileQuery = z.object({
+	user: z.object({
+		id: z.string(),
+		name: z.string().optional(),
+		joined: dateTimeSchema.nullable().optional(),
+	}).nullable(),
+});
+export type UserProfileQuery = z.output<typeof zUserProfileQuery>;
 
 export const zSignUpMutation = z.object({
 	signUp: z.object({

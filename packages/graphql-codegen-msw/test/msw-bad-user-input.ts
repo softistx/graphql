@@ -1,8 +1,8 @@
 import type { GraphQLHandler } from "msw/graphql";
 import type { HttpHandler } from "msw";
 import { type SubscriptionExecutor, mockSubscription, type GraphQLMockResolver, type MockOptions, type InvalidInput, type InputTypes, mockOperation, badUserInputRefusal } from "@softistx/graphql-codegen-msw/runtime";
-import type { UserQuery, UserQueryVariables, UsersQuery, UsersQueryVariables, SignUpMutation, SignUpMutationVariables } from "./graphql";
-import { zUserQueryVariables, zUsersQueryVariables, zSignUpMutationVariables, zJoinedSubscriptionVariables, zUserChangedSubscriptionVariables } from "./zod";
+import type { UserQuery, UserQueryVariables, UsersQuery, UsersQueryVariables, UserProfileQuery, UserProfileQueryVariables, SignUpMutation, SignUpMutationVariables } from "./graphql";
+import { zUserQueryVariables, zUsersQueryVariables, zUserProfileQueryVariables, zSignUpMutationVariables, zJoinedSubscriptionVariables, zUserChangedSubscriptionVariables } from "./zod";
 
 /** Where the client sends its operations; a handler's `options.endpoint` overrides it. */
 export const endpoint = "https://api.example.com/graphql";
@@ -57,6 +57,14 @@ export function mockUsersQuery(
 	options?: MockOptions,
 ): GraphQLHandler {
 	return mockOperation({ type: "query", name: "Users", variables: zUsersQueryVariables, variableTypes: { first: "Int", role: "Role" }, inputTypes, endpoint, invalidInput }, resolver, options);
+}
+
+/** Mocks the UserProfile query: `resolver` answers once the variables pass `zUserProfileQueryVariables`. */
+export function mockUserProfileQuery(
+	resolver: GraphQLMockResolver<UserProfileQuery, UserProfileQueryVariables>,
+	options?: MockOptions,
+): GraphQLHandler {
+	return mockOperation({ type: "query", name: "UserProfile", variables: zUserProfileQueryVariables, variableTypes: { id: "ID!" }, inputTypes, endpoint, invalidInput }, resolver, options);
 }
 
 /** Mocks the SignUp mutation: `resolver` answers once the variables pass `zSignUpMutationVariables`. */

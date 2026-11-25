@@ -613,6 +613,49 @@ is the type of `execute`. An invalid input is refused before the stream with a
 real status and a JSON `{ errors }`, as for a query. msw 3's WebSocket
 subscriptions (`graphql-transport-ws`) are not generated.
 
+## `@defer` and `@stream`
+
+A query or mutation handler can answer incrementally, as graphql 17 and
+`@softistx/graphql-client` 0.10 do: `multipart/mixed` with an initial part,
+then parts holding `pending`, `incremental` and `completed`, and `hasNext` on
+each. Your resolver still answers the whole result; an executor splits it.
+
+```ts
+import { incrementalExecutorOf } from '@softistx/graphql-codegen-msw/runtime';
+
+server.use(
+	mockProfileQuery(resolver, {
+		incremental: { execute: incrementalExecutorOf(schema), delay: 300 },
+	}),
+);
+```
+
+| Option | Effect |
+| --- | --- |
+| `incremental.execute` | what splits the resolver's `data` into parts. `incrementalExecutorOf(schema)` gives graphql 17's `experimentalExecuteIncrementally` over `schema`, or `undefined` under graphql 16. Without an executor the answer is JSON |
+| `incremental.delay` | milliseconds before each part after the first, so a test or a story can see the `hasNext` states. Default `0` |
+
+The handler goes incremental only when all of these hold; otherwise the
+resolver's JSON answer is sent as it is:
+
+1. `incremental.execute` is set;
+2. the request's `Accept` names `multipart/mixed` (`queryIncremental`,
+   `useQuery` and `query` on an incremental document send it);
+3. the operation selects `@defer` or `@stream`, in itself or in a fragment;
+4. the resolver answered JSON with `data` and no `errors`;
+5. the executor returned parts (an `initialResult`).
+
+`incrementalExecutorOf` reads each field of the operation from the resolver's
+`data` by its response key (aliases work). An interface or union field needs
+`__typename` in the data. A custom executor receives
+`{ query, variables, operationName, rootValue, request }`, `rootValue` being
+that `data`, and returns `experimentalExecuteIncrementally`'s
+`{ initialResult, subsequentResults }` (or a plain `ExecutionResult`, which
+leaves the JSON answer). The response is
+`multipart/mixed; boundary="-"; deferSpec=20220824`, each part written as soon
+as the executor produces it; a client that stops reading cancels the
+executor's iterator.
+
 ## The runtime
 
 `@softistx/graphql-codegen-msw/runtime` is what the generated file calls. It
@@ -639,7 +682,15 @@ interface MockedOperation {
 
 interface MockOptions extends RequestHandlerOptions { // msw's: `once`
 	readonly endpoint?: Path;
+	readonly incremental?: IncrementalOptions; // queries and mutations only
 }
+
+interface IncrementalOptions {
+	readonly execute?: IncrementalExecutor; // `incrementalExecutorOf(schema)`, or your own
+	readonly delay?: number; // ms before each part after the first; default 0
+}
+
+declare function incrementalExecutorOf(schema: GraphQLSchema): IncrementalExecutor | undefined;
 
 declare function invalidInputRefusal(options?: { readonly translate?: Translate }): InvalidInput;
 declare const badUserInputRefusal: InvalidInput;
@@ -657,7 +708,8 @@ declare function inputPath(path: readonly PropertyKey[]): string;
 ```
 
 Types: `GraphQLMockResolver`, `GraphQLMockInfo`, `MockedOperation`,
-`MockOptions`, `InvalidInput`, `InvalidInputAnswer`, `RefusedOperation`,
+`MockOptions`, `IncrementalOptions`, `IncrementalExecutor`, `IncrementalInput`,
+`IncrementalOutcome`, `IncrementalPart`, `InvalidInput`, `InvalidInputAnswer`, `RefusedOperation`,
 `AnyGraphQLError`, `Translate`, `FieldIssue`, `FieldError`, and `InputTypes` / `InputType`, internal: exported for the
 generated file's annotation, their shape may change in any version.
 

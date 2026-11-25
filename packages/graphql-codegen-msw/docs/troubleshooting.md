@@ -308,3 +308,24 @@ falls through to the next handler or is unhandled.
 **Why:** it answers only a POST with `Accept: text/event-stream` whose
 operation is that subscription, named in the document (or by `operationName`).
 **Fix:** send the header, and name the subscription operation.
+
+### A handler answers JSON to `queryIncremental`
+
+**When:** the client reads one final state (`hasNext: false`) from a query
+that selects `@defer` or `@stream`, though `incremental` is set.
+**Why:** the handler goes incremental only when `incremental.execute` is set
+and not `undefined`, the request accepts `multipart/mixed`, the operation
+selects `@defer` or `@stream`, and the resolver answered `data` without
+`errors`. `incrementalExecutorOf(schema)` is `undefined` under graphql 16,
+which has no `experimentalExecuteIncrementally`.
+**Fix:** install graphql 17 (or pass your own executor), and check the
+resolver's answer.
+
+### An incremental answer fails with `Cannot return null for non-nullable field`
+
+**When:** `incrementalExecutorOf(schema)` splits the resolver's data.
+**Why:** it reads each field from that data by its response key; a field the
+data lacks resolves to `null`, an error for a non-null field. An interface or
+union also needs `__typename`.
+**Fix:** answer every field the operation selects, with `__typename` for
+abstract types.

@@ -52,6 +52,7 @@ export const documents = [
 		document: parse(`
 			query User($id: ID!) { user(id: $id) { id name joined } }
 			query Users($first: Int, $role: Role) { users(first: $first, role: $role) { id } }
+			query UserProfile($id: ID!) { user(id: $id) { id ... @defer { name joined } } }
 			mutation SignUp($input: SignUpInput!) { signUp(input: $input) { id name } }
 			subscription Joined { joined { id } }
 			subscription UserChanged($id: ID!) { userChanged(id: $id) { id name } }

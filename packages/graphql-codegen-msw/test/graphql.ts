@@ -32,6 +32,13 @@ export type UsersQueryVariables = Exact<{
 
 export type UsersQuery = { users: Array<{ id: string }> };
 
+export type UserProfileQueryVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type UserProfileQuery = { user: { id: string } & ({ name: string } | { name?: never }) & ({ joined: string | null } | { joined?: never }) | null };
+
 export type SignUpMutationVariables = Exact<{
   input: SignUpInput;
 }>;

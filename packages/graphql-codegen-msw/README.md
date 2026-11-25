@@ -226,6 +226,46 @@ Anything else a resolver throws is msw's to answer: a 500.
 mockUserQuery(resolver, { endpoint: 'https://staging.example.com/graphql', once: true });
 ```
 
+### `@defer` and `@stream` over `multipart/mixed`
+
+`@softistx/graphql-client` reads `@defer` and `@stream` over `multipart/mixed`
+(`queryIncremental`, `useQuery`'s `hasNext`). A handler answers that way too,
+once you give it an executor: `options.incremental.execute` splits the `data`
+your resolver answers into graphql 17's incremental parts (an initial part,
+then `incremental` / `completed` parts, `hasNext` on each).
+
+```ts
+import { buildSchema } from 'graphql';
+import { HttpResponse } from 'msw';
+import { incrementalExecutorOf } from '@softistx/graphql-codegen-msw/runtime';
+import { mockProfileQuery } from './generated/msw';
+
+const schema = buildSchema(sdl);
+
+server.use(
+	mockProfileQuery(
+		() => HttpResponse.json({ data: { me: { id: '1', posts: [{ id: 'p1' }] } } }),
+		{ incremental: { execute: incrementalExecutorOf(schema), delay: 300 } },
+	),
+);
+```
+
+- It applies when the request's `Accept` names `multipart/mixed` **and** the
+  operation selects `@defer` or `@stream`. Every other request, an operation
+  without the directives included, gets the resolver's JSON answer unchanged.
+- `incrementalExecutorOf(schema)` runs graphql 17's
+  `experimentalExecuteIncrementally` on the resolver's `data` (each field read
+  by its response key, so aliases work; give `__typename` for an interface or
+  a union). Under graphql 16, which has none, it returns `undefined` and the
+  handler answers JSON. Your own executor works too: it receives
+  `{ query, variables, operationName, rootValue, request }` and returns the
+  `{ initialResult, subsequentResults }` of `experimentalExecuteIncrementally`.
+- `delay` is the milliseconds before each part after the first (default 0),
+  to see the loading states.
+- An answer with `errors` or no `data` stays JSON. The variables are checked
+  before anything, as for any handler. A subscription handler ignores the
+  option.
+
 ### In tests
 
 ```ts
@@ -322,6 +362,9 @@ Each is detailed in [Handlers](docs/guide/handlers.md).
 - `msw/node`'s `setupServer` intercepts nothing under Bun (msw 3.0.3, Bun
   1.4.2): run those tests under Node, or see
   [Under Bun](docs/guide/handlers.md#under-bun).
+- A handler answers `multipart/mixed` only with `incremental.execute`, and
+  `incrementalExecutorOf` needs graphql 17; under graphql 16 the answer is one
+  JSON body.
 - Persisted queries and batched requests are not matched (see the roadmap).
 
 Every error and its fix is in [Troubleshooting](docs/troubleshooting.md).
