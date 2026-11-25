@@ -27,6 +27,10 @@ Nothing yet.
 
 ## Shipped
 
+- **Deferred results parse.** A fragment under `@defer` has its fields optional
+  in an operation's result, `@defer(if: false)` does not, and `@stream` keeps
+  its element schema, so the partial results of `graphql-client`'s incremental
+  delivery pass `safeParse`.
 - **Your own formats, 0.3.0.** `formatSchemas: './formats'` reads the record
   `withValidation(schema, { formats })` takes, `zodFormats` one format; the
   generated schemas import your formats and chain the other rules on them,

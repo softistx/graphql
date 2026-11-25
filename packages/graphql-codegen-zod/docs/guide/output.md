@@ -807,6 +807,31 @@ export type UserFieldsFragment = z.output<typeof zUserFieldsFragment>;
   is optional. A field selected only under the directive is optional, and
   its own fields are not: `maybe: user(id: $id) @include(if: $v) { id }`
   gives `{ id: string } | null | undefined`.
+- **Incremental delivery, `@defer` and `@stream`:** a fragment spread or an
+  inline fragment under `@defer` (with a `label`, or `if: $v`) has its fields
+  `.optional()`, each absent until its part arrives, so a partial result of
+  `graphql-client`'s `queryIncremental` or `useQuery` (`hasNext`) parses. It
+  holds at any depth: a `@defer` inside a deferred fragment is optional too,
+  and a field also selected outside every defer stays required.
+  `@defer(if: false)` never defers, so its fields are required. A field
+  under `@stream` keeps its element schema: the list is valid at any length.
+  The fragment's own schema (`z<Fragment>Fragment`) stays required: it
+  describes the fragment once complete.
+
+  ```graphql
+  query Me { me { id ...Name @defer } }
+  fragment Name on User { name email }
+  ```
+
+  ```ts
+  export const zMeQuery = z.object({
+  	me: z.object({
+  		id: z.string(),
+  		name: z.string().optional(),
+  		email: z.string().optional(),
+  	}),
+  });
+  ```
 - **A nullable field is `.nullable()`**, not `.nullish()`: a response holds
   null, not undefined.
 - `Int` is `z.int32()` and `ID` a `z.string()`, as elsewhere. An enum is its

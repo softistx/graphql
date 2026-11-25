@@ -269,6 +269,18 @@ differs from this plugin's for the `config` in use (`dedupeOperationSuffix`,
 `@softistx/graphql-codegen-zod/naming` with the plugin's own `config`, instead of
 copying the rules. See [Naming](guide/output.md#computing-a-name-from-another-plugin).
 
+### A partial `@defer` result fails `safeParse` on a field
+
+**When:** a deferred fragment's field is missing from the data, and the parse
+names it as required.
+**Why:** the field is selected outside every `@defer` as well (it is then
+required whatever the deferred part holds), or the directive is
+`@defer(if: false)`, which never defers. Before 0.6.0 `@defer(if: false)`
+was read as a defer: regenerate.
+**Fix:** select the field only inside the deferred fragment, and
+`@defer(if: $v)` with a variable where it may or may not defer. A `@stream`
+list is valid at any length, so only its items are checked.
+
 ## The generated file
 
 ### `TS2835: Relative import paths need explicit file extensions in ECMAScript imports when '--moduleResolution' is 'node16' or 'nodenext'. Did you mean '../formats.js'?`

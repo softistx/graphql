@@ -1,4 +1,5 @@
 import {
+	type DirectiveNode,
 	type FieldNode,
 	type FragmentDefinitionNode,
 	type GraphQLObjectType,
@@ -86,7 +87,21 @@ export function collectFields(
 }
 
 function isConditional(selection: SelectionNode): boolean {
-	return (selection.directives ?? []).some((directive) =>
-		conditions.has(directive.name.value),
+	return (selection.directives ?? []).some(
+		(directive) =>
+			conditions.has(directive.name.value) && !deferredNever(directive),
 	);
+}
+
+/**
+ * `@defer(if: false)` leaves nothing out: the server sends the fragment with
+ * the rest. A variable or `if: true` may defer it, and an `if` left out
+ * defers it.
+ */
+function deferredNever(directive: DirectiveNode): boolean {
+	if (directive.name.value !== 'defer') return false;
+	const condition = directive.arguments?.find(
+		(argument) => argument.name.value === 'if',
+	)?.value;
+	return condition?.kind === Kind.BOOLEAN && !condition.value;
 }
