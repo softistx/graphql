@@ -3,12 +3,19 @@ import { Batcher } from './batch';
 import type { GraphQLCache } from './cache/types';
 import { Deduplicator } from './dedupe';
 import { ApiError, ApiStatusError } from './errors';
+import { IncrementalFlights } from './incremental/flights';
 import type {
 	GraphQLClient,
 	GraphQLClientOptions,
 	Subscription,
 } from './options';
-import { type ClientContext, executedKind, operationFor, run } from './run';
+import {
+	type ClientContext,
+	executedKind,
+	incrementalQuery,
+	operationFor,
+	run,
+} from './run';
 import type { Transport } from './send';
 import { EventSubscription, type OnFailure } from './subscribe';
 
@@ -37,6 +44,7 @@ export function createGraphQLClient(
 		retry,
 		dedupe,
 		flights: new Deduplicator(),
+		incrementalFlights: new IncrementalFlights(),
 		batcher: options.batch ? new Batcher(transport, options.batch) : undefined,
 		cache,
 		onFailure: failureHook(options),
@@ -44,6 +52,13 @@ export function createGraphQLClient(
 	return {
 		query: (document, ...[variables, call]) =>
 			run(context, document, 'query', variables, call) as Promise<never>,
+		queryIncremental: (document, ...[variables, call]) =>
+			incrementalQuery(
+				context,
+				document,
+				variables,
+				call,
+			) as AsyncIterable<never>,
 		mutate: (document, ...[variables, call]) =>
 			run(context, document, 'mutation', variables, call) as Promise<never>,
 		// async: a document refused here rejects, as `query` and `mutate` do.

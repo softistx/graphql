@@ -26,6 +26,7 @@ export {
 	type UnavailableReason,
 } from './errors';
 export type { FetchPolicy } from './fetch-policy';
+export type { DeepPartial, IncrementalResult } from './incremental/result';
 export type {
 	CallOptions,
 	GraphQLClient,

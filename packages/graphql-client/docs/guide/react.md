@@ -62,6 +62,10 @@ function Book({ id }: { id: string }) {
 }
 ```
 
+The result holds `data`, `error`, `loading`, `refetch` and `hasNext`, which is
+`true` while more parts of an `@defer` or `@stream` query are coming (always
+`false` otherwise); see [Incremental delivery](incremental.md#react).
+
 The variables are typed from the document as `client.query`'s are: optional
 when the operation declares none, refused when one is missing or extra. The
 third argument holds the options:

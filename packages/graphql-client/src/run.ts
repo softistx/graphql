@@ -3,7 +3,12 @@ import { cachedOperation } from './cache/typename';
 import type { GraphQLCache } from './cache/types';
 import type { Deduplicator } from './dedupe';
 import { type GraphQLDocument, type Operation, operationOf } from './document';
+import { ApiError } from './errors';
 import { queryThrough } from './fetch-policy';
+import { isIncremental } from './incremental/detect';
+import type { IncrementalFlights } from './incremental/flights';
+import { finalOf, incrementalStates } from './incremental/query';
+import type { Snapshot } from './incremental/result';
 import { dedupeKey } from './keys';
 import type { QueryOptions, QueryRetry } from './options';
 import { checkPersistable } from './persisted';
@@ -20,6 +25,7 @@ export interface ClientContext {
 	readonly retry: QueryRetry | undefined;
 	readonly dedupe: boolean;
 	readonly flights: Deduplicator;
+	readonly incrementalFlights: IncrementalFlights;
 	readonly batcher: Batcher | undefined;
 	readonly cache: GraphQLCache | undefined;
 	readonly onFailure: OnFailure;
@@ -53,18 +59,12 @@ export async function run(
 	const { transport, cache } = context;
 	const operation = operationFor(document, expected, transport, cache);
 	try {
-		if (expected === 'query')
-			return await queryThrough(
-				cache,
-				{
-					document,
-					variables,
-					operationName: operation.operationName,
-					signal: call.signal,
-				},
-				call.fetchPolicy,
-				() => sendQuery(context, operation, variables, call),
+		if (expected === 'query' && isIncremental(operation))
+			return await finalOf(
+				incrementalStates(context, document, operation, variables, call),
 			);
+		if (expected === 'query')
+			return await plainQuery(context, document, operation, variables, call);
 		const data = await send(transport, operation, variables, {
 			call,
 			retry: false,
@@ -76,6 +76,27 @@ export async function run(
 		await context.onFailure(error);
 		throw error;
 	}
+}
+
+/** A query without `@defer` or `@stream`: the cache, then the network. */
+function plainQuery(
+	context: ClientContext,
+	document: AnyDocument,
+	operation: Operation,
+	variables: unknown,
+	call: QueryOptions,
+): Promise<unknown> {
+	return queryThrough(
+		context.cache,
+		{
+			document,
+			variables,
+			operationName: operation.operationName,
+			signal: call.signal,
+		},
+		call.fetchPolicy,
+		() => sendQuery(context, operation, variables, call),
+	);
 }
 
 /** A query: shared with identical ones in flight, then batched. */
@@ -116,4 +137,64 @@ export function operationFor(
 		throw new TypeError(`${callers[expected]} was given a ${operation.kind}`);
 	checkPersistable(operation, transport.persisted);
 	return cache ? cachedOperation(operation, transport.persisted) : operation;
+}
+
+/**
+ * Each state of a query as its parts arrive (`queryIncremental`). The
+ * client's hook runs once on a failure, before the caller gets it: on the
+ * first state holding a 401, the stream going on, or on what the call
+ * throws. A document with no `@defer` or `@stream` takes the regular path
+ * (batching, deduplication, normal `accept`) and yields its one state.
+ */
+export async function* incrementalQuery(
+	context: ClientContext,
+	document: AnyDocument,
+	variables: unknown,
+	call: QueryOptions = {},
+): AsyncGenerator<Snapshot, void, undefined> {
+	const { transport, cache } = context;
+	let notified = false;
+	try {
+		const operation = operationFor(document, 'query', transport, cache);
+		if (!isIncremental(operation)) {
+			try {
+				const data = await plainQuery(
+					context,
+					document,
+					operation,
+					variables,
+					call,
+				);
+				yield { data, errors: [], hasNext: false };
+			} catch (error) {
+				// Errors are states here, as for a part: only a 401 reaches the hook.
+				if (!(error instanceof ApiError)) throw error;
+				if (error.status === 401) {
+					notified = true;
+					await context.onFailure(error);
+				}
+				yield { data: error.data, errors: error.errors, hasNext: false };
+			}
+			return;
+		}
+		for await (const state of incrementalStates(
+			context,
+			document,
+			operation,
+			variables,
+			call,
+		)) {
+			if (!notified && state.errors.length > 0) {
+				const refusal = new ApiError(state.errors, state.data, 200);
+				if (refusal.status === 401) {
+					notified = true;
+					await context.onFailure(refusal);
+				}
+			}
+			yield state;
+		}
+	} catch (error) {
+		if (!notified) await context.onFailure(error);
+		throw error;
+	}
 }

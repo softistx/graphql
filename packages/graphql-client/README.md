@@ -98,7 +98,9 @@ const UserQuery = graphql(`
 const { user } = await client.query(UserQuery, { id: '42' });
 ```
 
-`mutate` is the same for a mutation. Variables are optional when the operation
+`mutate` is the same for a mutation. A query with `@defer` or `@stream`
+makes `query` wait for its last part: see [`@defer` and
+`@stream`](#defer-and-stream). Variables are optional when the operation
 requires none. Forwarding documents you do not choose? `execute` runs a query
 or a mutation, whichever the document holds:
 
@@ -201,6 +203,37 @@ mode: graphql-yoga does out of the box; elsewhere, mount
 [graphql-sse](https://github.com/enisdenjo/graphql-sse)'s handler. It connects
 when the loop starts, and the connection closes on `complete`, `close()`,
 `break`, an error or an abort. See [Subscriptions](docs/guide/subscriptions.md).
+
+### `@defer` and `@stream`
+
+A query with `@defer` or `@stream` is sent asking for `multipart/mixed`;
+`query` waits for the last part and resolves with the merged result, and
+`queryIncremental` yields each state as a part arrives (`IncrementalResult`:
+`data`, `errors`, `hasNext`; `DeepPartial` types a hand-written document's
+partial data). `useQuery` renders per part and returns `hasNext`.
+
+```ts
+import { createGraphQLClient } from '@softistx/graphql-client';
+import { graphql } from './gql';
+
+const client = createGraphQLClient({ url: 'https://api.example.com/graphql' });
+
+const ProfileQuery = graphql(`
+  query Profile {
+    me {
+      id
+      ... @defer { posts { id title } }
+    }
+  }
+`);
+
+for await (const { data, hasNext } of client.queryIncremental(ProfileQuery)) {
+  // data.me.posts is missing until its part arrives
+  console.log(data.me.id, data.me.posts?.length, hasNext);
+}
+```
+
+See [Incremental delivery](docs/guide/incremental.md).
 
 ### Persisted queries and batching
 

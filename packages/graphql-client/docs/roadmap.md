@@ -38,6 +38,12 @@ Candidates, not commitments.
 
 In the next minor.
 
+- **`@defer` and `@stream`.** A query with either is sent asking for
+  `multipart/mixed` and its parts merged, in the 2022 and graphql-js 17
+  formats. `query` resolves with the final result, `queryIncremental` yields
+  each state, `useQuery` renders per part and returns `hasNext`; the cache is
+  written per part (a `@stream` list only once whole), identical queries share
+  one stream, and an incremental operation is never batched (#168).
 - **`onResponse`: read a call's response headers.** `query`, `mutate` and
   `execute` take `onResponse(response)`, called with the call's HTTP
   `Response` (`Set-Cookie`, `Retry-After`, a request id), error answers

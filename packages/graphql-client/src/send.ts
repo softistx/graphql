@@ -1,5 +1,11 @@
-import type { AnyReply, HttpClient, RetryOptions } from '@nxgt/httpyz';
+import type {
+	AnyReply,
+	HttpClient,
+	Middleware,
+	RetryOptions,
+} from '@nxgt/httpyz';
 import type { Operation } from './document';
+import { isMultipart } from './incremental/multipart';
 import type { CallOptions, QueryRetry } from './options';
 import {
 	bodyOf,
@@ -25,6 +31,15 @@ export interface Sending {
 }
 
 const accept = 'application/graphql-response+json, application/json';
+
+/** What an operation with `@defer` or `@stream` asks for: the parts first. */
+const incrementalAccept =
+	'multipart/mixed;deferSpec=20220824, application/graphql-response+json;q=0.9, application/json;q=0.8';
+
+/** Where `post` leaves the answer it did not read: a `multipart/mixed` reply, body unread. */
+export interface Capture {
+	response?: Response;
+}
 
 /**
  * Posts an operation and returns its `data`, or throws the error it stands
@@ -73,12 +88,19 @@ export async function post(
 	json: OperationBody | readonly OperationBody[],
 	{ call, retry, signal }: Sending,
 	operationId?: string,
+	capture?: Capture,
 ): Promise<AnyReply> {
 	const headers = new Headers(call.headers);
-	if (!headers.has('accept')) headers.set('accept', accept);
+	// Without `group()` a multipart reply cannot be kept: ask for JSON only.
+	const streaming = capture !== undefined && canCapture(transport.http);
+	if (!headers.has('accept'))
+		headers.set('accept', streaming ? incrementalAccept : accept);
 	let reply: AnyReply;
 	try {
-		reply = await transport.http.post(transport.path, {
+		reply = await (streaming && capture
+			? capturing(transport.http, capture)
+			: transport.http
+		).post(transport.path, {
 			json,
 			headers,
 			...(signal && { signal }),
@@ -102,4 +124,32 @@ function retrySettings(retry: QueryRetry): RetryOptions | false {
 	if (retry === false) return false;
 	if (typeof retry === 'number') return { attempts: retry, methods: ['post'] };
 	return { ...retry, methods: ['post'] };
+}
+
+/** Whether the client can make the per-call group `capturing` needs. */
+function canCapture(http: HttpClient): boolean {
+	return typeof http.group === 'function';
+}
+
+/**
+ * The client with a middleware of its own, for one call: a 2xx reply
+ * labelled `multipart/mixed` is kept in `capture`, its body unread, and the
+ * call reads a body-less reply with its status and headers instead; any
+ * other reply goes through as it came, so JSON is read as ever.
+ */
+function capturing(http: HttpClient, capture: Capture): HttpClient {
+	const group = http.group();
+	const keep: Middleware = async (request, next) => {
+		const response = await next(request);
+		if (!response.ok || !isMultipart(response.headers.get('content-type')))
+			return response;
+		capture.response = response;
+		return new Response(null, {
+			status: response.status,
+			statusText: response.statusText,
+			headers: response.headers,
+		});
+	};
+	group.use(keep);
+	return group;
 }

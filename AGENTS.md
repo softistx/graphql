@@ -645,6 +645,17 @@ packages/graphql-client/src/
                  reads the preset's documents (the cache walks the DocumentNode they return)
   errors.ts      ApiError, ApiErrorExtensions (an interface: apps merge into it),
                  ApiStatusError, ApiUnavailableError, isApiError, CacheMissError
+  incremental/   `@defer` and `@stream` over multipart/mixed
+    detect.ts      isIncremental: a document selecting @defer or @stream, cached per DocumentNode
+    multipart.ts   readParts: a streaming multipart/mixed reader (boundary, chunk cuts, parts handed
+                   over when the next delimiter starts), the body cancelled on every exit
+    merge.ts       merge: pure, both formats (graphql-js 17 pending/incremental/completed, 2022
+                   path), copy-on-write, errors and extensions accumulated
+    stream.ts      snapshots: one operation posted, the multipart reply captured, each merged state;
+                   a plain JSON reply is one state; APQ's not-found resend
+    flights.ts     IncrementalFlights: identical queries share one stream, each caller its own signal
+    query.ts       incrementalStates (cache, dedupe; with @stream only the last state is written), finalOf
+    result.ts      IncrementalResult (data typed as the document), DeepPartial (a helper)
   fetch-policy.ts  FetchPolicy and queryThrough: a query through the cache as its policy says,
                  an aborted signal checked before the cache is read
   cache/
@@ -709,6 +720,17 @@ packages/graphql-client/test/
 
 ### Invariants
 
+- **Only an operation selecting `@defer` or `@stream` changes headers or path**
+  (`isIncremental`). Its multipart reply is taken from a per-call httpyz group
+  middleware (a body-less stand-in goes back to `post`); any other reply, an
+  error status included, passes through as for every query. An incremental
+  operation is never batched, a mutation is never read incrementally, and the
+  `timeout` covers the whole stream. Without `group()` on the client passed as
+  `http`, the plain `accept` goes out and the reply is read as JSON. A reply
+  body that stalls past the timeout is `ApiUnavailableError('timeout')` whose
+  `cause` is the runtime's own timeout error, not httpyz's `TimeoutError` (the
+  incremental path reads the body itself). `queryIncremental` on a document
+  with neither directive takes the regular path and yields one state.
 - **A mutation is never retried, deduplicated or batched, and never sent
   twice, except APQ's register resend**: in `apq` mode, after the server
   answered `PersistedQueryNotFound` (nothing ran), it is posted once more with
