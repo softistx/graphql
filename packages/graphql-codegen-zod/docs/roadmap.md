@@ -27,6 +27,9 @@ Nothing yet.
 
 ## Shipped
 
+- **`@defer(if: false)` keeps fields required** (0.6.0). A literal
+  `if: false` is no longer read as a defer, so its fields stay required in the
+  result schema; every other `@defer` still makes its fields optional.
 - **Your own formats, 0.3.0.** `formatSchemas: './formats'` reads the record
   `withValidation(schema, { formats })` takes, `zodFormats` one format; the
   generated schemas import your formats and chain the other rules on them,
