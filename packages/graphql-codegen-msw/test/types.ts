@@ -4,6 +4,8 @@
 import {
 	errorResponse,
 	fieldsError,
+	type MockedOperation,
+	mockSubscription,
 } from '@softistx/graphql-codegen-msw/runtime';
 import { HttpResponse } from 'msw';
 import type { SignUpMutationVariables, UserQueryVariables } from './graphql';
@@ -60,3 +62,14 @@ mockSignUpMutation(() =>
 mockSignUpMutation(async () => {
 	throw fieldsError('conflict', [], { status: 409 });
 });
+
+// Incremental delivery is for queries and mutations: a subscription handler
+// takes no such option.
+mockUserQuery(() => undefined, { incremental: { delay: 10 } });
+declare const subscribed: MockedOperation & { operationName?: string };
+mockSubscription(
+	subscribed as never,
+	async () => new Response(),
+	// @ts-expect-error: a subscription handler takes no `incremental`.
+	{ incremental: { delay: 10 } },
+);

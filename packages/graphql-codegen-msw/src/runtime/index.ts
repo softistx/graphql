@@ -11,9 +11,18 @@ export {
 } from '@softistx/graphql-validation';
 export type { InputType, InputTypes } from './coercion';
 export {
+	type IncrementalExecutor,
+	type IncrementalInput,
+	type IncrementalOptions,
+	type IncrementalOutcome,
+	type IncrementalPart,
+	incrementalExecutorOf,
+} from './mock-incremental';
+export {
 	type GraphQLMockInfo,
 	type GraphQLMockResolver,
 	type MockedOperation,
+	type MockOperationOptions,
 	type MockOptions,
 	mockOperation,
 } from './mock-operation';

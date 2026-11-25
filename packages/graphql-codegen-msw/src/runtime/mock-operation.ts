@@ -13,6 +13,7 @@ import {
 } from 'msw/graphql';
 import type { z } from 'zod';
 import { COERCION_STATUS, coercionErrors, type InputTypes } from './coercion';
+import { type IncrementalOptions, incrementalAnswer } from './mock-incremental';
 import type { InvalidInput, RefusedOperation } from './refusals';
 import { errorResponse, isGraphQLError } from './response';
 
@@ -49,6 +50,17 @@ export type GraphQLMockResolver<
 export interface MockOptions extends RequestHandlerOptions {
 	/** Overrides the generated `endpoint` for this handler: a URL or a path msw matches. */
 	readonly endpoint?: Path;
+}
+
+/** A query's or mutation's handler options: `MockOptions`, and incremental delivery. */
+export interface MockOperationOptions extends MockOptions {
+	/**
+	 * Answers incrementally (`multipart/mixed`, graphql 17's incremental
+	 * format) when the request accepts it and the operation selects `@defer`
+	 * or `@stream`: the resolver's `data` is split into parts by
+	 * `incremental.execute`. A subscription handler takes no such option.
+	 */
+	readonly incremental?: IncrementalOptions;
 }
 
 /** One operation, as the generated file describes it. */
@@ -92,9 +104,13 @@ export function mockOperation<
 >(
 	operation: MockedOperation,
 	resolver: GraphQLMockResolver<Result, Variables>,
-	options: MockOptions = {},
+	options: MockOperationOptions = {},
 ): GraphQLHandler {
-	const { endpoint = operation.endpoint, ...handlerOptions } = options;
+	const {
+		endpoint = operation.endpoint,
+		incremental,
+		...handlerOptions
+	} = options;
 	const link = graphql.link(endpoint);
 	const where = { type: operation.type, name: operation.name };
 	return link[operation.type](
@@ -105,7 +121,7 @@ export function mockOperation<
 			try {
 				const answer = await resolver(info as GraphQLMockInfo<Variables>);
 				assertNotIterator(answer, operation.name);
-				return answer;
+				return (await incrementalAnswer(answer, info, incremental)) ?? answer;
 			} catch (error) {
 				if (isGraphQLError(error)) return errorResponse(error);
 				throw error;

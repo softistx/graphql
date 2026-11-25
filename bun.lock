@@ -51,7 +51,9 @@
       "devDependencies": {
         "@graphql-codegen/typescript": "6.1.2",
         "@graphql-codegen/typescript-operations": "6.1.10",
+        "@graphql-typed-document-node/core": "^3.2.0",
         "@mswjs/interceptors": "0.45.7",
+        "@softistx/graphql-client": "workspace:^",
         "@softistx/graphql-codegen-zod": "workspace:^",
         "@types/bun": "^1.4.5",
         "graphql": "16.11.0",

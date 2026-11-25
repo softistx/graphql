@@ -40,7 +40,7 @@ The plugin writes:
 
 ```ts
 import type { GraphQLHandler } from "msw/graphql";
-import { type GraphQLMockResolver, type MockOptions, type InvalidInput, type InputTypes, mockOperation, invalidInputRefusal } from "@softistx/graphql-codegen-msw/runtime";
+import { type GraphQLMockResolver, type MockOperationOptions, type InvalidInput, type InputTypes, mockOperation, invalidInputRefusal } from "@softistx/graphql-codegen-msw/runtime";
 import type { UserQuery, UserQueryVariables, SignUpMutation, SignUpMutationVariables } from "./graphql";
 import { zUserQueryVariables, zSignUpMutationVariables } from "./zod";
 
@@ -78,7 +78,7 @@ const inputTypes: InputTypes = {
 /** Mocks the User query: `resolver` answers once the variables pass `zUserQueryVariables`. */
 export function mockUserQuery(
 	resolver: GraphQLMockResolver<UserQuery, UserQueryVariables>,
-	options?: MockOptions,
+	options?: MockOperationOptions,
 ): GraphQLHandler {
 	return mockOperation({ type: "query", name: "User", variables: zUserQueryVariables, variableTypes: { id: "ID!" }, inputTypes, endpoint, invalidInput }, resolver, options);
 }
@@ -613,6 +613,56 @@ is the type of `execute`. An invalid input is refused before the stream with a
 real status and a JSON `{ errors }`, as for a query. msw 3's WebSocket
 subscriptions (`graphql-transport-ws`) are not generated.
 
+## `@defer` and `@stream`
+
+A query or mutation handler can answer incrementally in graphql 17's current
+incremental format, as `@softistx/graphql-client` 0.10 reads it:
+`multipart/mixed; boundary="-"` with an initial part, then parts holding
+`pending`, `incremental` and `completed`, and `hasNext` on each. Your resolver still answers the whole result; an executor splits it.
+
+```ts
+import { buildSchema } from 'graphql';
+import { HttpResponse } from 'msw';
+import { incrementalExecutorOf } from '@softistx/graphql-codegen-msw/runtime';
+
+const schema = buildSchema(sdl); // the API's SDL
+// The operation: query Profile { me { id ... @defer { name } } }
+const resolver = () => HttpResponse.json({ data: { me: { id: '1', name: 'Ada' } } });
+
+server.use(
+	mockProfileQuery(resolver, {
+		incremental: { execute: incrementalExecutorOf(schema), delay: 300 },
+	}),
+);
+```
+
+| Option | Effect |
+| --- | --- |
+| `incremental.execute` | what splits the resolver's `data` into parts. `incrementalExecutorOf(schema)` gives graphql 17's `experimentalExecuteIncrementally` over `schema`, or `undefined` under graphql 16. Without an executor the answer is JSON |
+| `incremental.delay` | milliseconds before each part after the first, so a test or a story can see the `hasNext` states. Default `0` |
+
+The handler goes incremental only when all of these hold; otherwise the
+resolver's JSON answer is sent as it is:
+
+1. `incremental.execute` is set;
+2. the request's `Accept` names `multipart/mixed` (`queryIncremental`,
+   `useQuery` and `query` on an incremental document send it);
+3. the operation selects `@defer` or `@stream`, in itself or in a fragment;
+4. the resolver answered JSON with `data` and no `errors`;
+5. the executor returned parts (an `initialResult`).
+
+`incrementalExecutorOf` reads each field of the operation from the resolver's
+`data` by its response key (aliases work). An interface or union field needs
+`__typename` in the data. A custom executor receives
+`{ query, variables, operationName, rootValue, request }`, `rootValue` being
+that `data`, and returns `experimentalExecuteIncrementally`'s
+`{ initialResult, subsequentResults }` (or a plain `ExecutionResult`, which
+leaves the JSON answer). The response is `multipart/mixed; boundary="-"`
+(as graphql-yoga sends it) and keeps the resolver's other headers; each part
+is written as soon as the executor produces it. A client that stops reading
+(or aborts the request) cancels the executor's iterator and the pending
+delay.
+
 ## The runtime
 
 `@softistx/graphql-codegen-msw/runtime` is what the generated file calls. It
@@ -624,7 +674,7 @@ the plugin.
 declare function mockOperation<Result extends GraphQLQuery, Variables extends GraphQLVariables>(
 	operation: MockedOperation,
 	resolver: GraphQLMockResolver<Result, Variables>,
-	options?: MockOptions,
+	options?: MockOperationOptions,
 ): GraphQLHandler;
 
 interface MockedOperation {
@@ -640,6 +690,18 @@ interface MockedOperation {
 interface MockOptions extends RequestHandlerOptions { // msw's: `once`
 	readonly endpoint?: Path;
 }
+
+// What a query's or mutation's handler takes; a subscription's takes MockOptions.
+interface MockOperationOptions extends MockOptions {
+	readonly incremental?: IncrementalOptions;
+}
+
+interface IncrementalOptions {
+	readonly execute?: IncrementalExecutor; // `incrementalExecutorOf(schema)`, or your own
+	readonly delay?: number; // ms before each part after the first; default 0
+}
+
+declare function incrementalExecutorOf(schema: GraphQLSchema): IncrementalExecutor | undefined;
 
 declare function invalidInputRefusal(options?: { readonly translate?: Translate }): InvalidInput;
 declare const badUserInputRefusal: InvalidInput;
@@ -657,7 +719,9 @@ declare function inputPath(path: readonly PropertyKey[]): string;
 ```
 
 Types: `GraphQLMockResolver`, `GraphQLMockInfo`, `MockedOperation`,
-`MockOptions`, `InvalidInput`, `InvalidInputAnswer`, `RefusedOperation`,
+`MockOptions`, `MockOperationOptions`, `IncrementalOptions`,
+`IncrementalExecutor`, `IncrementalInput`, `IncrementalOutcome`,
+`IncrementalPart`, `InvalidInput`, `InvalidInputAnswer`, `RefusedOperation`,
 `AnyGraphQLError`, `Translate`, `FieldIssue`, `FieldError`, and `InputTypes` / `InputType`, internal: exported for the
 generated file's annotation, their shape may change in any version.
 
