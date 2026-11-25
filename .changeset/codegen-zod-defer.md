@@ -2,4 +2,4 @@
 "@softistx/graphql-codegen-zod": minor
 ---
 
-A deferred fragment's fields are optional in an operation's result schema, so the partial results of `@defer` parse (a nested defer too). `@defer(if: false)` never defers: its fields stay required. A `@stream` list keeps its element schema.
+A literal `@defer(if: false)` is no longer read as a defer: the fields it wraps stay required in the result schema. `@defer` with no `if`, `if: true` or `if: $var` still makes its fields optional, as before.

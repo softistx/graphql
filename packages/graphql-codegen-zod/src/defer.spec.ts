@@ -77,6 +77,30 @@ describe('@defer in a result schema', () => {
 		);
 	});
 
+	test('@defer(if: true) on a fragment spread defers it', async () => {
+		const { zMeQuery } = await build(`
+			query Me { me { id ...Name @defer(if: true) } }
+			fragment Name on User { name email }
+		`);
+		expect(zMeQuery?.safeParse({ me: { id: 'u_1' } }).success).toBe(true);
+	});
+
+	test('@defer(if: false) on a fragment spread keeps its fields required', async () => {
+		const { zMeQuery } = await build(`
+			query Me { me { id ...Name @defer(if: false) } }
+			fragment Name on User { name email }
+		`);
+		expect(zMeQuery?.safeParse({ me: { id: 'u_1' } }).success).toBe(false);
+		expect(zMeQuery?.parse({ me })).toEqual({ me });
+	});
+
+	test('a field under a literal @skip(if: false) stays optional', async () => {
+		const { zMeQuery } = await build(`
+			query Me { me { id name @skip(if: false) } }
+		`);
+		expect(zMeQuery?.safeParse({ me: { id: 'u_1' } }).success).toBe(true);
+	});
+
 	test('a field also selected outside the defer stays required', async () => {
 		const { zMeQuery } = await build(`
 			query Me { me { id name ... @defer { name email } } }

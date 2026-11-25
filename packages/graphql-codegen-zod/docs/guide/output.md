@@ -808,15 +808,15 @@ export type UserFieldsFragment = z.output<typeof zUserFieldsFragment>;
   its own fields are not: `maybe: user(id: $id) @include(if: $v) { id }`
   gives `{ id: string } | null | undefined`.
 - **Incremental delivery, `@defer` and `@stream`:** a fragment spread or an
-  inline fragment under `@defer` (with a `label`, or `if: $v`) has its fields
-  `.optional()`, each absent until its part arrives, so a partial result of
-  `graphql-client`'s `queryIncremental` or `useQuery` (`hasNext`) parses. It
-  holds at any depth: a `@defer` inside a deferred fragment is optional too,
-  and a field also selected outside every defer stays required.
-  `@defer(if: false)` never defers, so its fields are required. A field
-  under `@stream` keeps its element schema: the list is valid at any length.
-  The fragment's own schema (`z<Fragment>Fragment`) stays required: it
-  describes the fragment once complete.
+  inline fragment under `@defer` (with a `label`, `if: true` or `if: $v`) has
+  its fields `.optional()`, each absent until its part arrives, so a partial
+  result of `graphql-client`'s `queryIncremental` or `useQuery` (`hasNext`)
+  parses. It holds at any depth, and a field also selected outside every
+  defer stays required. A literal `@defer(if: false)` is not a defer, so its
+  fields are required. A field under `@stream` keeps its element schema: the
+  list is valid at any length. The fragment's own schema
+  (`z<Fragment>Fragment`) stays required: it describes the fragment once
+  complete.
 
   ```graphql
   query Me { me { id ...Name @defer } }

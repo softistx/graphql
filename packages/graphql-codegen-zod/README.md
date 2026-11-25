@@ -275,9 +275,9 @@ Each is detailed in [Output](docs/guide/output.md).
   `__typename`: select it, under one key for every member, or generation
   fails. When they all select the same fields, no `__typename` is needed.
 - A field under `@skip`, `@include` or `@defer` may be absent: it is
-  `.optional()`. That makes a partial `@defer` result parse (a deferred
-  fragment's fields, nested defers included); `@defer(if: false)` never
-  defers, and a `@stream` list keeps its element schema.
+  `.optional()`. A `@defer` makes its fields optional too, but
+  `@defer(if: false)` never defers: its fields stay required. A `@stream` list
+  keeps its element schema.
 - Generate into a file of its own: the type names collide with the typescript
   plugins', `*Query` and `*Fragment` with typescript-operations'. Take them from
   this plugin, or set `objects: false` and `operations: false`.

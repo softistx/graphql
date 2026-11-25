@@ -275,11 +275,12 @@ copying the rules. See [Naming](guide/output.md#computing-a-name-from-another-pl
 names it as required.
 **Why:** the field is selected outside every `@defer` as well (it is then
 required whatever the deferred part holds), or the directive is
-`@defer(if: false)`, which never defers. Before 0.6.0 `@defer(if: false)`
-was read as a defer: regenerate.
+`@defer(if: false)`, which never defers.
 **Fix:** select the field only inside the deferred fragment, and
-`@defer(if: $v)` with a variable where it may or may not defer. A `@stream`
-list is valid at any length, so only its items are checked.
+`@defer(if: $v)` with a variable where it may or may not defer. If the schema
+was generated before 0.6.0, regenerate: `@defer(if: false)` was read as a
+defer then. A `@stream` list is valid at any length, so only its items are
+checked.
 
 ## The generated file
 
