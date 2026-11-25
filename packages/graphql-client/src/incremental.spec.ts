@@ -149,7 +149,9 @@ describe('query', () => {
 
 	test('a plain JSON answer is read as any query answer', async () => {
 		const api = server(() =>
-			Response.json({ data: { user: { id: '1', name: 'Ada' } } }),
+			Response.json({
+				data: { user: { __typename: 'User', id: '1', name: 'Ada' } },
+			}),
 		);
 		expect(await clientOf(api).query(UserQuery)).toEqual({
 			user: { __typename: 'User', id: '1', name: 'Ada' },
