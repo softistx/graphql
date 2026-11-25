@@ -12,6 +12,7 @@ import * as graphqlJs from 'graphql';
 import { parse } from 'graphql';
 import { HttpResponse } from 'msw';
 import { ENDPOINT, schema } from '../../test/fixture';
+import type { UserProfileQuery, UserQuery } from '../../test/graphql';
 import * as defaults from '../../test/msw';
 import { setupFetchNetwork } from '../../test/network';
 import {
@@ -38,8 +39,9 @@ const PlainQuery = parse(
 	'query User($id: ID!) { user(id: $id) { id name } }',
 ) as TypedDocumentNode<Profile, { id: string }>;
 
-const DATA = { user: { id: 'u_1', name: 'Ada', joined: null } };
-const answer = () => HttpResponse.json({ data: DATA });
+const DATA = { user: { id: 'u_1', name: 'Ada', joined: null } } as const;
+const answer = (): HttpResponse<{ data: UserQuery & UserProfileQuery }> =>
+	HttpResponse.json({ data: DATA });
 
 /**
  * graphql 17's `experimentalExecuteIncrementally` result for the profile
@@ -119,7 +121,7 @@ describe('a query handler with incremental delivery', () => {
 			arrived.push(performance.now() - started);
 		expect(arrived).toHaveLength(2);
 		expect(arrived[1]).toBeGreaterThanOrEqual(55);
-		expect(arrived[1] - arrived[0]).toBeGreaterThanOrEqual(50);
+		expect((arrived[1] ?? 0) - (arrived[0] ?? 0)).toBeGreaterThanOrEqual(50);
 	});
 
 	test('answers one JSON body without an executor', async () => {
