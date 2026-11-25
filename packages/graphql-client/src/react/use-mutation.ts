@@ -3,11 +3,16 @@ import type { GraphQLDocument } from '../document';
 import type { CallOptions, VariablesArgs } from '../options';
 import { useClient } from './context';
 
-/** Runs the mutation: resolves with its data, rejects as `client.mutate` does. */
+/**
+ * Runs the mutation: resolves with its data, rejects as `client.mutate` does.
+ *
+ * @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md.
+ */
 export type MutateFunction<TResult, TVariables> = (
 	...args: VariablesArgs<TVariables, CallOptions>
 ) => Promise<TResult>;
 
+/** @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md. */
 export interface MutationState<TResult> {
 	/** The last call's data. */
 	readonly data: TResult | undefined;
@@ -27,6 +32,8 @@ const idle: Recorded = { data: undefined, error: undefined, loading: false };
  * A mutation and the state of its last call. `mutate` returns the call's
  * promise and records how it settled; after an unmount, or once a newer call
  * or `reset` came, it records nothing.
+ *
+ * @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export function useMutation<TResult, TVariables>(
 	document: GraphQLDocument<TResult, TVariables>,

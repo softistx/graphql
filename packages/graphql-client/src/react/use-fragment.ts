@@ -14,6 +14,8 @@ export const noFragmentCache =
  * kept current by `watchFragment`: `undefined` while any field is missing,
  * or when `ref` is `null` or `undefined`. It never sends a request. The ref
  * and the options are compared by value.
+ *
+ * @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export function useFragment<TResult>(
 	fragment: GraphQLDocument<TResult, never>,

@@ -5,6 +5,7 @@ import type { GraphQLClient, Subscription, VariablesArgs } from '../options';
 import { useClient } from './context';
 import { headersKey, useStable, variablesKey } from './stable';
 
+/** @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md. */
 export interface UseSubscriptionOptions<TResult> {
 	/** Connects nothing while `true`. Default: `false`. */
 	readonly skip?: boolean;
@@ -38,6 +39,7 @@ export interface UseSubscriptionOptions<TResult> {
 	readonly onUnauthenticated?: (error: ApiError | ApiStatusError) => void;
 }
 
+/** @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md. */
 export interface SubscriptionState<TResult> {
 	/** The last result. */
 	readonly data: TResult | undefined;
@@ -78,6 +80,8 @@ type Recorded = Omit<SubscriptionState<unknown>, 'restart'> & {
 /**
  * Subscribes from an effect, never during a render, and closes the
  * subscription on unmount and whenever its variables change by value.
+ *
+ * @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export function useSubscription<TResult, TVariables>(
 	document: GraphQLDocument<TResult, TVariables>,

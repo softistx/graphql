@@ -19,6 +19,7 @@ import {
 import { headersKey, useStable, variablesKey } from './stable';
 import { useWatched, type WatchedRead } from './watched';
 
+/** @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md. */
 export interface UseQueryOptions {
 	/** Sends nothing and holds no data while `true`. Default: `false`. */
 	readonly skip?: boolean;
@@ -31,6 +32,7 @@ export interface UseQueryOptions {
 	readonly headers?: HeadersInit;
 }
 
+/** @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md. */
 export interface QueryResult<TResult> {
 	/** The result: with a cache, as the cache holds it now; else the last answer. */
 	readonly data: TResult | undefined;
@@ -64,6 +66,8 @@ const idle: QueryState = {
  * Runs a query from an effect, never during a render, and again whenever its
  * variables change by value. With a cache, `data` follows the cache: a write
  * elsewhere that changes the result renders the component again.
+ *
+ * @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export function useQuery<TResult, TVariables>(
 	document: GraphQLDocument<TResult, TVariables>,

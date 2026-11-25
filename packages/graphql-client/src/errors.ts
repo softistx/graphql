@@ -187,6 +187,8 @@ export function isApiError(error: unknown): error is ApiError {
 /**
  * A `cache-only` query whose result the cache does not hold whole: some
  * field or entity it selects was never written, or was evicted.
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export class CacheMissError extends Error {
 	override name = 'CacheMissError';
