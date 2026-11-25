@@ -1,6 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { GraphQLDocument } from '../document';
+import { type GraphQLDocument, operationOf } from '../document';
+import { ApiError, type ApiErrorEntry } from '../errors';
 import type { FetchPolicy } from '../fetch-policy';
+import { isIncremental } from '../incremental/detect';
 import type { GraphQLClient } from '../options';
 
 /** What one `useQuery` asks for: a new one whenever any of it changes by value. */
@@ -35,6 +37,8 @@ export interface QueryState {
 	readonly data: unknown;
 	readonly error: unknown;
 	readonly loading: boolean;
+	/** More parts of an `@defer` or `@stream` result are coming. */
+	readonly hasNext: boolean;
 }
 
 export type SetQueryState = Dispatch<SetStateAction<QueryState>>;
@@ -52,7 +56,7 @@ export function startQuery(
 	const controller = new AbortController();
 	if (!request.skip) {
 		const { signal } = controller;
-		const call = queryOnce(request, signal, request.fetchPolicy);
+		const call = queryOnce(request, signal, request.fetchPolicy, setState);
 		settle(request, call, signal, setState).catch(() => {});
 	}
 	return () => {
@@ -81,7 +85,7 @@ export function refetchQuery(
 	setState((state) => ({ ...stateFor(state, request), loading: true }));
 	const policy =
 		request.fetchPolicy === 'no-cache' ? 'no-cache' : 'network-only';
-	const call = queryOnce(request, controller.signal, policy);
+	const call = queryOnce(request, controller.signal, policy, setState);
 	return settle(request, call, controller.signal, setState).finally(() =>
 		request.refetches.delete(controller),
 	);
@@ -94,19 +98,76 @@ export function stateFor(
 	loading = false,
 ): QueryState {
 	if (state.request === request) return state;
-	return { request, data: undefined, error: undefined, loading };
+	return {
+		request,
+		data: undefined,
+		error: undefined,
+		loading,
+		hasNext: false,
+	};
 }
 
 function queryOnce(
-	{ client, document, variables, headers }: QueryRequest,
+	request: QueryRequest,
 	signal: AbortSignal,
 	fetchPolicy: FetchPolicy | undefined,
+	setState: SetQueryState,
 ): Promise<unknown> {
-	return client.query(document, variables as never, {
+	const { client, document, variables, headers } = request;
+	const options = {
 		signal,
 		...(headers !== undefined && { headers }),
 		...(fetchPolicy !== undefined && { fetchPolicy }),
-	});
+	};
+	if (!isIncrementalDocument(document))
+		return client.query(document, variables as never, options);
+	return readParts(request, signal, setState, () =>
+		client.queryIncremental(document, variables as never, options),
+	);
+}
+
+/** A document that selects `@defer` or `@stream`; one that holds no operation is left to `query`. */
+function isIncrementalDocument(document: QueryRequest['document']): boolean {
+	try {
+		return isIncremental(operationOf(document));
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Each state shown as its part arrives, `hasNext` while more are coming;
+ * resolves with the last state's data, rejects with the `ApiError` of the
+ * errors received, as `query` would.
+ */
+async function readParts(
+	request: QueryRequest,
+	signal: AbortSignal,
+	setState: SetQueryState,
+	states: () => AsyncIterable<{
+		data: unknown;
+		errors: readonly ApiErrorEntry[];
+		hasNext: boolean;
+	}>,
+): Promise<unknown> {
+	let last: { data: unknown; errors: readonly ApiErrorEntry[] } | undefined;
+	for await (const state of states()) {
+		last = state;
+		if (signal.aborted || request.disposed) continue;
+		setState({
+			request,
+			data: state.data,
+			error:
+				state.errors.length > 0
+					? new ApiError(state.errors, state.data, 200)
+					: undefined,
+			loading: false,
+			hasNext: state.hasNext,
+		});
+	}
+	if (last && last.errors.length > 0)
+		throw new ApiError(last.errors, last.data, 200);
+	return last?.data;
 }
 
 /**
@@ -122,7 +183,13 @@ async function settle(
 	try {
 		const data = await call;
 		if (!signal.aborted && !request.disposed)
-			setState({ request, data, error: undefined, loading: false });
+			setState({
+				request,
+				data,
+				error: undefined,
+				loading: false,
+				hasNext: false,
+			});
 		return data;
 	} catch (error) {
 		if (!signal.aborted && !request.disposed)
@@ -130,6 +197,7 @@ async function settle(
 				...stateFor(state, request),
 				error,
 				loading: false,
+				hasNext: false,
 			}));
 		throw error;
 	}

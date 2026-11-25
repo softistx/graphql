@@ -351,6 +351,41 @@ as `http`, a body-read timeout's `cause` is the signal's `DOMException`.
 await client.query(SlowReport, undefined, { timeout: 30_000 });
 ```
 
+## A `@defer` query that arrives whole, or never streams
+
+**When:** a query with `@defer` or `@stream` resolves only once everything is
+ready, or `useQuery`'s `hasNext` is never `true`.
+**Why:** the server answered plain JSON (it does not support incremental
+delivery, or a proxy buffers the response or strips `Accept:
+multipart/mixed`), so there is one part.
+**Fix:** serve the operation from a server with incremental delivery on
+(graphql-yoga supports `@defer` and `@stream` out of the box) and make the
+proxy stream the body (no response buffering, no compression that waits for
+the end). `curl -N -H 'accept: multipart/mixed;deferSpec=20220824'` shows the
+parts as they come.
+
+## A `@defer` query that ends with `The API could not be reached`
+
+**When:** a query with `@defer` or `@stream` rejects with
+`ApiUnavailableError('unreachable')` after some parts arrived.
+**Why:** the connection ended before the part saying `hasNext: false` (a
+proxy closed the idle stream, the server stopped), or the call's `timeout`
+elapsed: it covers the whole stream, not the first part. A stream is not
+resumed.
+**Fix:** raise `timeout` for a slow `@defer`, and the idle timeout of the
+proxy; with `queryIncremental` the states received before the failure are
+already yours.
+
+## A `@defer` query that fails with `invalid-response`
+
+**When:** `ApiUnavailableError('invalid-response')` (`cause`: `Incremental
+delivery: ...`) on a query with `@defer` or `@stream`.
+**Why:** a part is not valid JSON, is not an object, names a `pending` id the
+client never received, or a `@stream` path ends with no index: the server
+speaks neither the 2022 format nor graphql-js 17's.
+**Fix:** read the `cause`'s message, and check the server's version of
+incremental delivery.
+
 ## `The API answered with neither data nor errors`
 
 **When:** a 2xx response whose body holds no `data` and no `errors`, or is

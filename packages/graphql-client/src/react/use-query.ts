@@ -39,6 +39,11 @@ export interface QueryResult<TResult> {
 	/** A request for these variables is in flight and no cached result answers it. */
 	readonly loading: boolean;
 	/**
+	 * More parts of an `@defer` or `@stream` result are coming: `data` is
+	 * partial and renders again as each part arrives. `false` otherwise.
+	 */
+	readonly hasNext: boolean;
+	/**
 	 * The query again from the network; resolves with its data, rejects as
 	 * `client.query` does. Rejects at once, sending nothing, while `skip` is
 	 * true (an `Error`) and once kept past its variables or its component (an
@@ -52,6 +57,7 @@ const idle: QueryState = {
 	data: undefined,
 	error: undefined,
 	loading: false,
+	hasNext: false,
 };
 
 /**
@@ -101,6 +107,7 @@ export function useQuery<TResult, TVariables>(
 		data: (cached ?? shown.data) as TResult | undefined,
 		error: shown.error,
 		loading: shown.loading,
+		hasNext: shown.hasNext,
 		refetch,
 	};
 }

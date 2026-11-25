@@ -202,6 +202,20 @@ mode: graphql-yoga does out of the box; elsewhere, mount
 when the loop starts, and the connection closes on `complete`, `close()`,
 `break`, an error or an abort. See [Subscriptions](docs/guide/subscriptions.md).
 
+### `@defer` and `@stream`
+
+A query with `@defer` or `@stream` is sent asking for `multipart/mixed`;
+`query` resolves with the merged result, and `queryIncremental` yields each
+state as a part arrives. `useQuery` renders per part and returns `hasNext`.
+
+```ts
+for await (const { data, errors, hasNext } of client.queryIncremental(ProfileQuery)) {
+  render(data); // partial while hasNext is true
+}
+```
+
+See [Incremental delivery](docs/guide/incremental.md).
+
 ### Persisted queries and batching
 
 Both are off by default, and both need the server set up for them.

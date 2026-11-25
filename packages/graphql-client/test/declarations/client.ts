@@ -17,6 +17,7 @@ import {
 	CacheMissError,
 	type CallOptions,
 	createGraphQLClient,
+	type DeepPartial,
 	type EntityRef,
 	type FetchPolicy,
 	type FieldModifier,
@@ -26,6 +27,7 @@ import {
 	type GraphQLClientOptions,
 	type GraphQLDocument,
 	type HttpClientBasedOptions,
+	type IncrementalResult,
 	isApiError,
 	type NormalizedCacheOptions,
 	normalizedCache,
@@ -262,3 +264,13 @@ export async function failure() {
 	}
 	return undefined;
 }
+
+// `@defer` and `@stream`: the progressive form and its result types.
+export type ProgressiveBook = DeepPartial<{
+	book: { id: string; title: string };
+}>;
+export const progressive = <TResult>(
+	client: GraphQLClient,
+	document: TypedDocumentNode<TResult, Record<string, never>>,
+): AsyncIterable<IncrementalResult<TResult>> =>
+	client.queryIncremental(document);
