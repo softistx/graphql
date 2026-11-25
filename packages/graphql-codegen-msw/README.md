@@ -107,7 +107,7 @@ export const invalidInput: InvalidInput = invalidInputRefusal();
 
 export function mockUserQuery(
 	resolver: GraphQLMockResolver<UserQuery, UserQueryVariables>,
-	options?: MockOptions,
+	options?: MockOperationOptions,
 ): GraphQLHandler { … }
 ```
 
@@ -231,20 +231,24 @@ mockUserQuery(resolver, { endpoint: 'https://staging.example.com/graphql', once:
 `@softistx/graphql-client` reads `@defer` and `@stream` over `multipart/mixed`
 (`queryIncremental`, `useQuery`'s `hasNext`). A handler answers that way too,
 once you give it an executor: `options.incremental.execute` splits the `data`
-your resolver answers into graphql 17's incremental parts (an initial part,
-then `incremental` / `completed` parts, `hasNext` on each).
+your resolver answers into graphql 17's current incremental format (an initial part with
+`pending`, then `incremental` / `completed` parts, `hasNext` on each), sent as
+`multipart/mixed; boundary="-"`.
 
 ```ts
+import { readFileSync } from 'node:fs';
 import { buildSchema } from 'graphql';
 import { HttpResponse } from 'msw';
 import { incrementalExecutorOf } from '@softistx/graphql-codegen-msw/runtime';
-import { mockProfileQuery } from './generated/msw';
+import { mockUserQuery } from './generated/msw';
 
-const schema = buildSchema(sdl);
+// The API's SDL, and the operation the app sends:
+//   query User($id: ID!) { user(id: $id) { id ... @defer { name } } }
+const schema = buildSchema(readFileSync('schema.graphql', 'utf8'));
 
 server.use(
-	mockProfileQuery(
-		() => HttpResponse.json({ data: { me: { id: '1', posts: [{ id: 'p1' }] } } }),
+	mockUserQuery(
+		() => HttpResponse.json({ data: { user: { id: '1', name: 'Ada' } } }),
 		{ incremental: { execute: incrementalExecutorOf(schema), delay: 300 } },
 	),
 );
@@ -263,8 +267,9 @@ server.use(
 - `delay` is the milliseconds before each part after the first (default 0),
   to see the loading states.
 - An answer with `errors` or no `data` stays JSON. The variables are checked
-  before anything, as for any handler. A subscription handler ignores the
-  option.
+  before anything, as for any handler. The option is part of
+  `MockOperationOptions`, which the generated query and mutation handlers
+  take; a subscription handler's `MockOptions` has none.
 
 ### In tests
 
@@ -374,9 +379,11 @@ Every error and its fix is in [Troubleshooting](docs/troubleshooting.md).
 The package exports `plugin` and the `CodegenMswConfig` and `DocumentFile`
 types from `.`; graphql-codegen finds `plugin` by the package name. The
 generated file's runtime is `./runtime`: `mockOperation`,
-`mockSubscription`, `invalidInputRefusal`, `badUserInputRefusal`, `errorResponse`,
+`mockSubscription`, `incrementalExecutorOf`, `invalidInputRefusal`, `badUserInputRefusal`, `errorResponse`,
 `isGraphQLError` and their types (`MockedSubscription`,
-`SubscriptionExecutor` among them), and, re-exported from
+`SubscriptionExecutor`, `MockOptions`, `MockOperationOptions` and
+`IncrementalExecutor`, `IncrementalInput`, `IncrementalOptions`,
+`IncrementalOutcome`, `IncrementalPart` among them), and, re-exported from
 `@softistx/graphql-validation`, `invalidInputError`, `fieldsError`,
 `fieldIssueOf`, `inputPath`, `Translate`, `FieldIssue` and `FieldError`.
 

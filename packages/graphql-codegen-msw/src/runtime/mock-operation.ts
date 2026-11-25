@@ -50,11 +50,15 @@ export type GraphQLMockResolver<
 export interface MockOptions extends RequestHandlerOptions {
 	/** Overrides the generated `endpoint` for this handler: a URL or a path msw matches. */
 	readonly endpoint?: Path;
+}
+
+/** A query's or mutation's handler options: `MockOptions`, and incremental delivery. */
+export interface MockOperationOptions extends MockOptions {
 	/**
-	 * Answers a query or mutation incrementally (`multipart/mixed`) when its
-	 * request accepts it and the operation selects `@defer` or `@stream`:
-	 * the resolver's `data` is split into parts by `incremental.execute`.
-	 * Ignored by a subscription handler.
+	 * Answers incrementally (`multipart/mixed`, graphql 17's incremental
+	 * format) when the request accepts it and the operation selects `@defer`
+	 * or `@stream`: the resolver's `data` is split into parts by
+	 * `incremental.execute`. A subscription handler takes no such option.
 	 */
 	readonly incremental?: IncrementalOptions;
 }
@@ -100,7 +104,7 @@ export function mockOperation<
 >(
 	operation: MockedOperation,
 	resolver: GraphQLMockResolver<Result, Variables>,
-	options: MockOptions = {},
+	options: MockOperationOptions = {},
 ): GraphQLHandler {
 	const {
 		endpoint = operation.endpoint,

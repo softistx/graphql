@@ -40,7 +40,7 @@ The plugin writes:
 
 ```ts
 import type { GraphQLHandler } from "msw/graphql";
-import { type GraphQLMockResolver, type MockOptions, type InvalidInput, type InputTypes, mockOperation, invalidInputRefusal } from "@softistx/graphql-codegen-msw/runtime";
+import { type GraphQLMockResolver, type MockOperationOptions, type InvalidInput, type InputTypes, mockOperation, invalidInputRefusal } from "@softistx/graphql-codegen-msw/runtime";
 import type { UserQuery, UserQueryVariables, SignUpMutation, SignUpMutationVariables } from "./graphql";
 import { zUserQueryVariables, zSignUpMutationVariables } from "./zod";
 
@@ -78,7 +78,7 @@ const inputTypes: InputTypes = {
 /** Mocks the User query: `resolver` answers once the variables pass `zUserQueryVariables`. */
 export function mockUserQuery(
 	resolver: GraphQLMockResolver<UserQuery, UserQueryVariables>,
-	options?: MockOptions,
+	options?: MockOperationOptions,
 ): GraphQLHandler {
 	return mockOperation({ type: "query", name: "User", variables: zUserQueryVariables, variableTypes: { id: "ID!" }, inputTypes, endpoint, invalidInput }, resolver, options);
 }
@@ -615,13 +615,19 @@ subscriptions (`graphql-transport-ws`) are not generated.
 
 ## `@defer` and `@stream`
 
-A query or mutation handler can answer incrementally, as graphql 17 and
-`@softistx/graphql-client` 0.10 do: `multipart/mixed` with an initial part,
-then parts holding `pending`, `incremental` and `completed`, and `hasNext` on
-each. Your resolver still answers the whole result; an executor splits it.
+A query or mutation handler can answer incrementally in graphql 17's current
+incremental format, as `@softistx/graphql-client` 0.10 reads it:
+`multipart/mixed; boundary="-"` with an initial part, then parts holding
+`pending`, `incremental` and `completed`, and `hasNext` on each. Your resolver still answers the whole result; an executor splits it.
 
 ```ts
+import { buildSchema } from 'graphql';
+import { HttpResponse } from 'msw';
 import { incrementalExecutorOf } from '@softistx/graphql-codegen-msw/runtime';
+
+const schema = buildSchema(sdl); // the API's SDL
+// The operation: query Profile { me { id ... @defer { name } } }
+const resolver = () => HttpResponse.json({ data: { me: { id: '1', name: 'Ada' } } });
 
 server.use(
 	mockProfileQuery(resolver, {
@@ -651,10 +657,11 @@ resolver's JSON answer is sent as it is:
 `{ query, variables, operationName, rootValue, request }`, `rootValue` being
 that `data`, and returns `experimentalExecuteIncrementally`'s
 `{ initialResult, subsequentResults }` (or a plain `ExecutionResult`, which
-leaves the JSON answer). The response is
-`multipart/mixed; boundary="-"; deferSpec=20220824`, each part written as soon
-as the executor produces it; a client that stops reading cancels the
-executor's iterator.
+leaves the JSON answer). The response is `multipart/mixed; boundary="-"`
+(as graphql-yoga sends it) and keeps the resolver's other headers; each part
+is written as soon as the executor produces it. A client that stops reading
+(or aborts the request) cancels the executor's iterator and the pending
+delay.
 
 ## The runtime
 
@@ -667,7 +674,7 @@ the plugin.
 declare function mockOperation<Result extends GraphQLQuery, Variables extends GraphQLVariables>(
 	operation: MockedOperation,
 	resolver: GraphQLMockResolver<Result, Variables>,
-	options?: MockOptions,
+	options?: MockOperationOptions,
 ): GraphQLHandler;
 
 interface MockedOperation {
@@ -682,7 +689,11 @@ interface MockedOperation {
 
 interface MockOptions extends RequestHandlerOptions { // msw's: `once`
 	readonly endpoint?: Path;
-	readonly incremental?: IncrementalOptions; // queries and mutations only
+}
+
+// What a query's or mutation's handler takes; a subscription's takes MockOptions.
+interface MockOperationOptions extends MockOptions {
+	readonly incremental?: IncrementalOptions;
 }
 
 interface IncrementalOptions {
@@ -708,8 +719,9 @@ declare function inputPath(path: readonly PropertyKey[]): string;
 ```
 
 Types: `GraphQLMockResolver`, `GraphQLMockInfo`, `MockedOperation`,
-`MockOptions`, `IncrementalOptions`, `IncrementalExecutor`, `IncrementalInput`,
-`IncrementalOutcome`, `IncrementalPart`, `InvalidInput`, `InvalidInputAnswer`, `RefusedOperation`,
+`MockOptions`, `MockOperationOptions`, `IncrementalOptions`,
+`IncrementalExecutor`, `IncrementalInput`, `IncrementalOutcome`,
+`IncrementalPart`, `InvalidInput`, `InvalidInputAnswer`, `RefusedOperation`,
 `AnyGraphQLError`, `Translate`, `FieldIssue`, `FieldError`, and `InputTypes` / `InputType`, internal: exported for the
 generated file's annotation, their shape may change in any version.
 

@@ -10,10 +10,15 @@ import {
 	type FieldIssue,
 	fieldIssueOf,
 	fieldsError,
+	type IncrementalExecutor,
+	type IncrementalOptions,
+	type IncrementalOutcome,
 	type InvalidInput,
+	incrementalExecutorOf,
 	inputPath,
 	invalidInputError,
 	invalidInputRefusal,
+	type MockOperationOptions,
 	mockOperation,
 	type Translate,
 } from '@softistx/graphql-codegen-msw/runtime';
@@ -103,3 +108,16 @@ export const written: FieldError = {
 	code: 'taken',
 	message: 'taken',
 };
+
+// Incremental delivery: an executor of one's own, or graphql 17's.
+export const executor: IncrementalExecutor = ({
+	rootValue,
+}): IncrementalOutcome => ({
+	initialResult: { data: rootValue, hasNext: false },
+	subsequentResults: (async function* () {})(),
+});
+export const incremental: IncrementalOptions = {
+	execute: incrementalExecutorOf(buildSchema('type Query { a: Int }')),
+	delay: 5,
+};
+export const streamed: MockOperationOptions = { incremental, once: true };

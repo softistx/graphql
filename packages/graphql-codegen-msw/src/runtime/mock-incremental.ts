@@ -54,7 +54,7 @@ export interface IncrementalOptions {
 	readonly delay?: number;
 }
 
-const TYPE = 'multipart/mixed; boundary="-"; deferSpec=20220824';
+const TYPE = 'multipart/mixed; boundary="-"';
 const PART = 'content-type: application/json; charset=utf-8';
 
 type ExecuteIncrementally = (args: {
@@ -157,10 +157,13 @@ export async function incrementalAnswer(
 		request: info.request,
 	});
 	if (!('initialResult' in outcome)) return undefined;
-	return new Response(multipart(outcome, options?.delay ?? 0), {
-		status: 200,
-		headers: { 'content-type': TYPE },
-	});
+	const headers = new Headers(answer.headers);
+	headers.set('content-type', TYPE);
+	headers.delete('content-length');
+	return new Response(
+		multipart(outcome, options?.delay ?? 0, info.request.signal),
+		{ status: 200, headers },
+	);
 }
 
 /** The `data` of a JSON answer without `errors`, or `undefined`. */
@@ -181,29 +184,48 @@ async function dataOf(
 	}
 }
 
-const wait = (ms: number) =>
-	ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : undefined;
-
 /** The multipart body: each part written as soon as it is made, `delay` ms apart. */
 function multipart(
 	{ initialResult, subsequentResults }: IncrementalOutcome,
 	delay: number,
+	signal: AbortSignal,
 ): ReadableStream<Uint8Array> {
 	const encoder = new TextEncoder();
 	const iterator = subsequentResults[Symbol.asyncIterator]();
 	const write = (part: IncrementalPart) =>
 		encoder.encode(`\r\n${PART}\r\n\r\n${JSON.stringify(part)}\r\n---`);
 	let started = false;
+	let cancelled = false;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let wake: (() => void) | undefined;
+	const stop = () => {
+		if (cancelled) return;
+		cancelled = true;
+		clearTimeout(timer);
+		wake?.();
+		return iterator.return?.();
+	};
+	signal.addEventListener('abort', () => void stop(), { once: true });
+	const pause = () =>
+		delay > 0
+			? new Promise<void>((resolve) => {
+					wake = resolve;
+					timer = setTimeout(resolve, delay);
+				})
+			: undefined;
 	return new ReadableStream<Uint8Array>({
 		async pull(controller) {
+			if (cancelled) return;
 			if (!started) {
 				started = true;
 				controller.enqueue(encoder.encode('\r\n---'));
 				controller.enqueue(write(initialResult));
 				if (initialResult.hasNext) return;
 			} else {
-				await wait(delay);
+				await pause();
+				if (cancelled) return;
 				const next = await iterator.next();
+				if (cancelled) return;
 				if (!next.done) {
 					controller.enqueue(write(next.value));
 					if (next.value.hasNext) return;
@@ -213,7 +235,7 @@ function multipart(
 			controller.close();
 		},
 		async cancel() {
-			await iterator.return?.();
+			await stop();
 		},
 	});
 }

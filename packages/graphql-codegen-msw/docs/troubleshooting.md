@@ -321,7 +321,7 @@ which has no `experimentalExecuteIncrementally`.
 **Fix:** install graphql 17 (or pass your own executor), and check the
 resolver's answer.
 
-### An incremental answer fails with `Cannot return null for non-nullable field`
+### An incremental answer fails with `Cannot return null for non-nullable field …`
 
 **When:** `incrementalExecutorOf(schema)` splits the resolver's data.
 **Why:** it reads each field from that data by its response key; a field the

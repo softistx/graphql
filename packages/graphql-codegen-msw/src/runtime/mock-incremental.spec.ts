@@ -11,6 +11,7 @@ import { createGraphQLClient } from '@softistx/graphql-client';
 import * as graphqlJs from 'graphql';
 import { parse } from 'graphql';
 import { HttpResponse } from 'msw';
+import { z } from 'zod';
 import { ENDPOINT, schema } from '../../test/fixture';
 import type { UserProfileQuery, UserQuery } from '../../test/graphql';
 import * as defaults from '../../test/msw';
@@ -18,8 +19,14 @@ import { setupFetchNetwork } from '../../test/network';
 import {
 	type IncrementalExecutor,
 	type IncrementalInput,
+	incrementalAnswer,
 	incrementalExecutorOf,
 } from './mock-incremental';
+import { mockOperation } from './mock-operation';
+
+const hasGraphql17 =
+	typeof (graphqlJs as { experimentalExecuteIncrementally?: unknown })
+		.experimentalExecuteIncrementally === 'function';
 
 // The generated handlers, served by msw's network in this process and read by
 // graphql-client's `queryIncremental`.
@@ -222,12 +229,157 @@ describe('a query handler with incremental delivery', () => {
 	});
 });
 
+describe('the multipart answer', () => {
+	test('keeps the resolver headers, with its own content-type and no content-length', async () => {
+		server.use(
+			defaults.mockUserProfileQuery(
+				() =>
+					HttpResponse.json(
+						{ data: DATA },
+						{ headers: { 'x-mock': '1', 'set-cookie': 'a=b' } },
+					),
+				{ incremental: { execute: profileExecutor() } },
+			),
+		);
+		const response = await fetch(ENDPOINT, {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json',
+				accept: 'multipart/mixed',
+			},
+			body: JSON.stringify({ query: PROFILE, variables: { id: 'u_1' } }),
+		});
+		expect(response.headers.get('x-mock')).toBe('1');
+		expect(response.headers.get('content-type')).toBe(
+			'multipart/mixed; boundary="-"',
+		);
+		expect(response.headers.get('content-length')).toBeNull();
+		await response.text();
+	});
+
+	test('a cancel during a delay stops: no next() after return()', async () => {
+		const calls = { next: 0, return: 0 };
+		const subsequentResults: AsyncIterable<{ hasNext: boolean }> = {
+			[Symbol.asyncIterator]: () => ({
+				next: () => {
+					calls.next++;
+					return Promise.resolve({ done: false, value: { hasNext: false } });
+				},
+				return: () => {
+					calls.return++;
+					return Promise.resolve({ done: true, value: undefined });
+				},
+			}),
+		};
+		const response = await incrementalAnswer(
+			HttpResponse.json({ data: DATA }),
+			{
+				query: PROFILE,
+				operationName: 'UserProfile',
+				variables: { id: 'u_1' },
+				request: new Request('http://localhost/graphql', {
+					method: 'POST',
+					headers: { accept: 'multipart/mixed' },
+				}),
+			},
+			{
+				delay: 300,
+				execute: () => ({
+					initialResult: { data: {}, hasNext: true },
+					subsequentResults,
+				}),
+			},
+		);
+		if (!response?.body) throw new Error('no multipart answer');
+		const reader = response.body.getReader();
+		await reader.read();
+		await reader.read();
+		const pending = reader.read();
+		await Bun.sleep(20);
+		await reader.cancel();
+		await pending;
+		await Bun.sleep(350);
+		expect(calls).toEqual({ next: 0, return: 1 });
+	});
+
+	test('an unparsable query is left to the JSON answer', async () => {
+		const response = await incrementalAnswer(
+			HttpResponse.json({ data: DATA }),
+			{
+				query: 'query {',
+				operationName: 'X',
+				variables: {},
+				request: new Request('http://localhost/graphql', {
+					headers: { accept: 'multipart/mixed' },
+				}),
+			},
+			{ execute: profileExecutor() },
+		);
+		expect(response).toBeUndefined();
+	});
+});
+
+describe.if(hasGraphql17)('incrementalExecutorOf on graphql 17', () => {
+	const operation = (name: string) => ({
+		type: 'query' as const,
+		name,
+		variables: z.object({}).loose(),
+		endpoint: ENDPOINT,
+		invalidInput: defaults.invalidInput,
+	});
+
+	test('splits an aliased @defer end to end', async () => {
+		const doc = parse(
+			'query Aliased { who: user(id: "u_1") { id ... @defer { name } } }',
+		) as TypedDocumentNode<{ who: { id: string; name?: string } }, never>;
+		server.use(
+			mockOperation<
+				{ who: { id: string; name: string } },
+				Record<string, never>
+			>(
+				operation('Aliased'),
+				() => HttpResponse.json({ data: { who: { id: 'u_1', name: 'Ada' } } }),
+				{ incremental: { execute: incrementalExecutorOf(schema) } },
+			),
+		);
+		const seen: unknown[] = [];
+		for await (const { data } of client().queryIncremental(
+			doc,
+			undefined as never,
+		))
+			seen.push(data);
+		expect(seen.length).toBeGreaterThan(1);
+		expect(seen.at(-1)).toEqual({ who: { id: 'u_1', name: 'Ada' } });
+	});
+
+	test('splits a @stream list end to end', async () => {
+		const doc = parse(
+			'query Streamed { users @stream(initialCount: 1) { id } }',
+		) as TypedDocumentNode<{ users: { id: string }[] }, never>;
+		const users = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+		server.use(
+			mockOperation<{ users: { id: string }[] }, Record<string, never>>(
+				operation('Streamed'),
+				() => HttpResponse.json({ data: { users } }),
+				{
+					incremental: { execute: incrementalExecutorOf(schema) },
+				},
+			),
+		);
+		const seen: unknown[] = [];
+		for await (const { data } of client().queryIncremental(
+			doc,
+			undefined as never,
+		))
+			seen.push(data);
+		expect(seen.length).toBeGreaterThan(1);
+		expect(seen.at(-1)).toEqual({ users });
+	});
+});
+
 describe('incrementalExecutorOf', () => {
 	test('is graphql 17 executor, or undefined under graphql 16', async () => {
-		const has =
-			typeof (graphqlJs as { experimentalExecuteIncrementally?: unknown })
-				.experimentalExecuteIncrementally === 'function';
 		const execute = incrementalExecutorOf(schema);
-		expect(typeof execute).toBe(has ? 'function' : 'undefined');
+		expect(typeof execute).toBe(hasGraphql17 ? 'function' : 'undefined');
 	});
 });

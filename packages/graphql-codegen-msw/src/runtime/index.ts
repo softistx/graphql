@@ -22,6 +22,7 @@ export {
 	type GraphQLMockInfo,
 	type GraphQLMockResolver,
 	type MockedOperation,
+	type MockOperationOptions,
 	type MockOptions,
 	mockOperation,
 } from './mock-operation';

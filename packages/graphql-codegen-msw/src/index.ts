@@ -56,7 +56,7 @@ export function plugin(
 	};
 	const runtime = {
 		resolver: plain ? imports.type(RUNTIME, 'GraphQLMockResolver') : '',
-		options: any ? imports.type(RUNTIME, 'MockOptions') : '',
+		options: plain ? imports.type(RUNTIME, 'MockOperationOptions') : '',
 		invalidInput: imports.type(RUNTIME, 'InvalidInput'),
 		inputTypes: any ? imports.type(RUNTIME, 'InputTypes') : '',
 		mock: plain ? imports.value(RUNTIME, 'mockOperation') : '',
@@ -72,7 +72,7 @@ export function plugin(
 			);
 			return subscriptionBlock(operation, factory, {
 				...subscription,
-				options: runtime.options,
+				options: imports.type(RUNTIME, 'MockOptions'),
 				schema,
 			});
 		}
