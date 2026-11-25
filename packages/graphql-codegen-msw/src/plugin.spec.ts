@@ -44,6 +44,7 @@ describe('plugin', () => {
 		).toEqual([
 			'mockUserQuery',
 			'mockUsersQuery',
+			'mockUserProfileQuery',
 			'mockSignUpMutation',
 			'mockJoinedSubscription',
 			'mockUserChangedSubscription',
