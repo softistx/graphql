@@ -1,5 +1,11 @@
 # @nxgt/graphql-client
 
+## 0.11.0
+
+### Minor Changes
+
+- [#177](https://github.com/softistx/graphql/pull/177) [`34211e7`](https://github.com/softistx/graphql/commit/34211e7e469f1c8519dd86e068b99cdef7534de9) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Deprecate `normalizedCache` (with its types and `CacheMissError`) and the `./react` subpath in favour of `@softistx/riva-graphql` and `@softistx/riva-react`. Both are marked `@deprecated` in their JSDoc and keep working unchanged; they are removed in the next major. The new [Migrate to riva](https://github.com/softistx/graphql/blob/develop/packages/graphql-client/docs/guide/migrate-to-riva.md) guide maps each API to its riva equivalent. Fixes [#167](https://github.com/softistx/graphql/issues/167).
+
 ## 0.10.0
 
 ### Minor Changes
