@@ -3,6 +3,7 @@ import { cachedOperation } from './cache/typename';
 import type { GraphQLCache } from './cache/types';
 import type { Deduplicator } from './dedupe';
 import { type GraphQLDocument, type Operation, operationOf } from './document';
+import { ApiError } from './errors';
 import { queryThrough } from './fetch-policy';
 import { isIncremental } from './incremental/detect';
 import type { IncrementalFlights } from './incremental/flights';
@@ -63,17 +64,7 @@ export async function run(
 				incrementalStates(context, document, operation, variables, call),
 			);
 		if (expected === 'query')
-			return await queryThrough(
-				cache,
-				{
-					document,
-					variables,
-					operationName: operation.operationName,
-					signal: call.signal,
-				},
-				call.fetchPolicy,
-				() => sendQuery(context, operation, variables, call),
-			);
+			return await plainQuery(context, document, operation, variables, call);
 		const data = await send(transport, operation, variables, {
 			call,
 			retry: false,
@@ -85,6 +76,27 @@ export async function run(
 		await context.onFailure(error);
 		throw error;
 	}
+}
+
+/** A query without `@defer` or `@stream`: the cache, then the network. */
+function plainQuery(
+	context: ClientContext,
+	document: AnyDocument,
+	operation: Operation,
+	variables: unknown,
+	call: QueryOptions,
+): Promise<unknown> {
+	return queryThrough(
+		context.cache,
+		{
+			document,
+			variables,
+			operationName: operation.operationName,
+			signal: call.signal,
+		},
+		call.fetchPolicy,
+		() => sendQuery(context, operation, variables, call),
+	);
 }
 
 /** A query: shared with identical ones in flight, then batched. */
@@ -128,8 +140,11 @@ export function operationFor(
 }
 
 /**
- * Each state of a query as its parts arrive (`queryIncremental`): the
- * client's hook runs on a failure, once, before the caller gets it.
+ * Each state of a query as its parts arrive (`queryIncremental`). The
+ * client's hook runs once on a failure, before the caller gets it: on the
+ * first state holding a 401, the stream going on, or on what the call
+ * throws. A document with no `@defer` or `@stream` takes the regular path
+ * (batching, deduplication, normal `accept`) and yields its one state.
  */
 export async function* incrementalQuery(
 	context: ClientContext,
@@ -138,11 +153,38 @@ export async function* incrementalQuery(
 	call: QueryOptions = {},
 ): AsyncGenerator<Snapshot, void, undefined> {
 	const { transport, cache } = context;
+	let notified = false;
 	try {
 		const operation = operationFor(document, 'query', transport, cache);
-		yield* incrementalStates(context, document, operation, variables, call);
+		if (!isIncremental(operation)) {
+			const data = await plainQuery(
+				context,
+				document,
+				operation,
+				variables,
+				call,
+			);
+			yield { data, errors: [], hasNext: false };
+			return;
+		}
+		for await (const state of incrementalStates(
+			context,
+			document,
+			operation,
+			variables,
+			call,
+		)) {
+			if (!notified && state.errors.length > 0) {
+				const refusal = new ApiError(state.errors, state.data, 200);
+				if (refusal.status === 401) {
+					notified = true;
+					await context.onFailure(refusal);
+				}
+			}
+			yield state;
+		}
 	} catch (error) {
-		await context.onFailure(error);
+		if (!notified) await context.onFailure(error);
 		throw error;
 	}
 }

@@ -98,7 +98,9 @@ const UserQuery = graphql(`
 const { user } = await client.query(UserQuery, { id: '42' });
 ```
 
-`mutate` is the same for a mutation. Variables are optional when the operation
+`mutate` is the same for a mutation. A query with `@defer` or `@stream`
+makes `query` wait for its last part: see [`@defer` and
+`@stream`](#defer-and-stream). Variables are optional when the operation
 requires none. Forwarding documents you do not choose? `execute` runs a query
 or a mutation, whichever the document holds:
 
@@ -205,12 +207,29 @@ when the loop starts, and the connection closes on `complete`, `close()`,
 ### `@defer` and `@stream`
 
 A query with `@defer` or `@stream` is sent asking for `multipart/mixed`;
-`query` resolves with the merged result, and `queryIncremental` yields each
-state as a part arrives. `useQuery` renders per part and returns `hasNext`.
+`query` waits for the last part and resolves with the merged result, and
+`queryIncremental` yields each state as a part arrives (`IncrementalResult`:
+`data`, `errors`, `hasNext`; `DeepPartial` types a hand-written document's
+partial data). `useQuery` renders per part and returns `hasNext`.
 
 ```ts
-for await (const { data, errors, hasNext } of client.queryIncremental(ProfileQuery)) {
-  render(data); // partial while hasNext is true
+import { createGraphQLClient } from '@softistx/graphql-client';
+import { graphql } from './gql';
+
+const client = createGraphQLClient({ url: 'https://api.example.com/graphql' });
+
+const ProfileQuery = graphql(`
+  query Profile {
+    me {
+      id
+      ... @defer { posts { id title } }
+    }
+  }
+`);
+
+for await (const { data, hasNext } of client.queryIncremental(ProfileQuery)) {
+  // data.me.posts is missing until its part arrives
+  console.log(data.me.id, data.me.posts?.length, hasNext);
 }
 ```
 

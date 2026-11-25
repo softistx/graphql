@@ -91,11 +91,13 @@ export async function post(
 	capture?: Capture,
 ): Promise<AnyReply> {
 	const headers = new Headers(call.headers);
+	// Without `group()` a multipart reply cannot be kept: ask for JSON only.
+	const streaming = capture !== undefined && canCapture(transport.http);
 	if (!headers.has('accept'))
-		headers.set('accept', capture ? incrementalAccept : accept);
+		headers.set('accept', streaming ? incrementalAccept : accept);
 	let reply: AnyReply;
 	try {
-		reply = await (capture
+		reply = await (streaming && capture
 			? capturing(transport.http, capture)
 			: transport.http
 		).post(transport.path, {
@@ -124,6 +126,11 @@ function retrySettings(retry: QueryRetry): RetryOptions | false {
 	return { ...retry, methods: ['post'] };
 }
 
+/** Whether the client can make the per-call group `capturing` needs. */
+function canCapture(http: HttpClient): boolean {
+	return typeof http.group === 'function';
+}
+
 /**
  * The client with a middleware of its own, for one call: a 2xx reply
  * labelled `multipart/mixed` is kept in `capture`, its body unread, and the
@@ -131,7 +138,6 @@ function retrySettings(retry: QueryRetry): RetryOptions | false {
  * other reply goes through as it came, so JSON is read as ever.
  */
 function capturing(http: HttpClient, capture: Capture): HttpClient {
-	if (typeof http.group !== 'function') return http;
 	const group = http.group();
 	const keep: Middleware = async (request, next) => {
 		const response = await next(request);

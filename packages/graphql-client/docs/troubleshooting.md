@@ -20,6 +20,9 @@ One entry per error you can hit, headed by the message you will search for.
 - [`No overload matches this call`](#no-overload-matches-this-call)
 - [`The API could not be reached`](#the-api-could-not-be-reached)
 - [`The API did not answer in time`](#the-api-did-not-answer-in-time)
+- [A `@defer` query that arrives whole, or never streams](#a-defer-query-that-arrives-whole-or-never-streams)
+- [A `@defer` query that ends with `The API could not be reached`](#a-defer-query-that-ends-with-the-api-could-not-be-reached)
+- [A `@defer` query that fails with `The API answered with neither data nor errors`](#a-defer-query-that-fails-with-the-api-answered-with-neither-data-nor-errors)
 - [`The API answered with neither data nor errors`](#the-api-answered-with-neither-data-nor-errors)
 - [`cache-only: the cache does not hold the whole result of <operation>`](#cache-only-the-cache-does-not-hold-the-whole-result-of-operation)
 - [`fetchPolicy 'cache-only' needs a cache: pass cache: normalizedCache() to createGraphQLClient`](#fetchpolicy-cache-only-needs-a-cache-pass-cache-normalizedcache-to-creategraphqlclient)
@@ -369,20 +372,23 @@ parts as they come.
 **When:** a query with `@defer` or `@stream` rejects with
 `ApiUnavailableError('unreachable')` after some parts arrived.
 **Why:** the connection ended before the part saying `hasNext: false` (a
-proxy closed the idle stream, the server stopped), or the call's `timeout`
-elapsed: it covers the whole stream, not the first part. A stream is not
-resumed.
-**Fix:** raise `timeout` for a slow `@defer`, and the idle timeout of the
-proxy; with `queryIncremental` the states received before the failure are
-already yours.
+proxy closed the idle stream, the server stopped). A stream is not resumed.
+A `timeout` that elapsed is another error: see [`The API did not answer in
+time`](#the-api-did-not-answer-in-time), whose `timeout` covers the whole
+stream, not the first part.
+**Fix:** raise the idle timeout of the proxy; with `queryIncremental` the
+states received before the failure are already yours.
 
-## A `@defer` query that fails with `invalid-response`
+## A `@defer` query that fails with `The API answered with neither data nor errors`
 
-**When:** `ApiUnavailableError('invalid-response')` (`cause`: `Incremental
-delivery: ...`) on a query with `@defer` or `@stream`.
+**When:** `ApiUnavailableError('invalid-response')`, whose message is `The API
+answered with neither data nor errors` and `cause` `Incremental delivery:
+...`, on a query with `@defer` or `@stream`. The same message for a reply
+that is no GraphQL response at all is [its own entry](#the-api-answered-with-neither-data-nor-errors).
 **Why:** a part is not valid JSON, is not an object, names a `pending` id the
 client never received, or a `@stream` path ends with no index: the server
 speaks neither the 2022 format nor graphql-js 17's.
+A `multipart/mixed` reply with no `boundary` parameter is the same error.
 **Fix:** read the `cause`'s message, and check the server's version of
 incremental delivery.
 

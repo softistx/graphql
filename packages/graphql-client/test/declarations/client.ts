@@ -265,7 +265,7 @@ export async function failure() {
 	return undefined;
 }
 
-// `@defer` and `@stream`: the progressive form and its result types.
+// `@defer` and `@stream`: each state's data is typed as the document's result.
 export type ProgressiveBook = DeepPartial<{
 	book: { id: string; title: string };
 }>;
@@ -274,3 +274,19 @@ export const progressive = <TResult>(
 	document: TypedDocumentNode<TResult, Record<string, never>>,
 ): AsyncIterable<IncrementalResult<TResult>> =>
 	client.queryIncremental(document);
+export const progressiveData = async <TResult>(
+	client: GraphQLClient,
+	document: TypedDocumentNode<TResult, Record<string, never>>,
+): Promise<TResult | undefined> => {
+	let last: TResult | undefined;
+	for await (const state of client.queryIncremental(document)) {
+		const data: TResult = state.data;
+		const more: boolean = state.hasNext;
+		if (!more) last = data;
+	}
+	return last;
+};
+// A hand-typed document wraps its result in `DeepPartial` itself.
+export const handTyped = (
+	states: AsyncIterable<IncrementalResult<ProgressiveBook>>,
+) => states;

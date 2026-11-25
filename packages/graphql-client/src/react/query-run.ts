@@ -121,7 +121,7 @@ function queryOnce(
 	};
 	if (!isIncrementalDocument(document))
 		return client.query(document, variables as never, options);
-	return readParts(request, signal, setState, () =>
+	return showStates(request, signal, setState, () =>
 		client.queryIncremental(document, variables as never, options),
 	);
 }
@@ -140,7 +140,7 @@ function isIncrementalDocument(document: QueryRequest['document']): boolean {
  * resolves with the last state's data, rejects with the `ApiError` of the
  * errors received, as `query` would.
  */
-async function readParts(
+async function showStates(
 	request: QueryRequest,
 	signal: AbortSignal,
 	setState: SetQueryState,

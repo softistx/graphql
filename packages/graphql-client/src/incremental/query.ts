@@ -5,14 +5,20 @@ import { dedupeKey } from '../keys';
 import type { QueryOptions } from '../options';
 import { writeToCache } from '../report';
 import type { AnyDocument, ClientContext } from '../run';
+import { usesStream } from './detect';
 import type { Snapshot } from './result';
 import { snapshots } from './stream';
 
 /**
  * Each state of a query that asks for incremental delivery: the cache's
  * answer first, as the fetch policy says, else the parts merged as they
- * arrive, each written to the cache. Identical queries in flight share
- * one stream. Its errors are not passed to the client's hook: its callers do.
+ * arrive, each written to the cache. Identical queries in flight that
+ * write the cache alike share one stream. Its errors are not passed to the
+ * client's hook: its callers do.
+ *
+ * With `@stream`, only the last state is written: an aborted or failed call
+ * would otherwise leave a truncated list, which `cache-first` serves as
+ * complete. A partial `@defer` state reads back from the cache as a miss.
  */
 export async function* incrementalStates(
 	context: ClientContext,
@@ -40,13 +46,15 @@ export async function* incrementalStates(
 	const signal = call.signal
 		? AbortSignal.any([call.signal, leaving.signal])
 		: leaving.signal;
+	const writes = Boolean(cache) && writesResult(call.fetchPolicy);
+	const streams = usesStream(operation);
 	const source = async function* (sent: AbortSignal) {
 		for await (const state of snapshots(transport, operation, variables, {
 			call,
 			retry,
 			signal: sent,
 		})) {
-			if (cache && writesResult(call.fetchPolicy))
+			if (cache && writes && (!streams || !state.hasNext))
 				writeToCache(cache, document, variables, state.data);
 			yield state;
 		}
@@ -55,7 +63,8 @@ export async function* incrementalStates(
 		// Its hook is its own: a shared stream would answer one caller's.
 		yield* context.dedupe && !call.onResponse
 			? context.incrementalFlights.follow(
-					dedupeKey(operation, variables, call, retry),
+					// A call that writes the cache does not share a stream with one that does not.
+					`${dedupeKey(operation, variables, call, retry)}${writes ? '' : '|no-write'}`,
 					signal,
 					source,
 				)

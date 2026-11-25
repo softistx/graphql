@@ -17,12 +17,17 @@ interface Common {
 /**
  * The result of an operation with `@defer` or `@stream`, as it stands after
  * a part arrived: the parts merged into one `data`. `hasNext` is `true`
- * while more parts are coming, and `data` is then partial; `false` on the
- * last state, where `data` is the whole result.
+ * while more parts are coming and `false` on the last state, where `data`
+ * is the whole result.
+ *
+ * `data` is typed as the document's result, as the client preset types a
+ * document with `@defer` (its deferred fields optional until they arrive).
+ * For a document typed by hand, wrap it: `IncrementalResult<DeepPartial<T>>`.
  */
-export type IncrementalResult<TResult> =
-	| (Common & { readonly data: DeepPartial<TResult>; readonly hasNext: true })
-	| (Common & { readonly data: TResult; readonly hasNext: false });
+export interface IncrementalResult<TResult> extends Common {
+	readonly data: TResult;
+	readonly hasNext: boolean;
+}
 
 /** An untyped state, as the merge and the stream produce it. */
 export interface Snapshot extends Common {

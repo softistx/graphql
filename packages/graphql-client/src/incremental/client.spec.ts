@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
+import { createHttpClient } from '@nxgt/httpyz';
 import { parse } from 'graphql';
-import { normalizedCache } from './cache/normalized-cache';
-import { createGraphQLClient } from './client';
-import { ApiError, ApiUnavailableError } from './errors';
-import type { GraphQLClientOptions } from './options';
+import { normalizedCache } from '../cache/normalized-cache';
+import { createGraphQLClient } from '../client';
+import { ApiError, ApiUnavailableError } from '../errors';
+import type { GraphQLClientOptions } from '../options';
 
 type Data = { user: { __typename: string; id: string; name?: string } };
 const UserQuery = parse(
@@ -468,5 +469,357 @@ describe('cache', () => {
 		await client.query(UserQuery);
 		expect((await client.query(UserQuery)).user.name).toBe('Ada');
 		expect(api.sent).toHaveLength(1);
+	});
+});
+
+const drain = async <T>(states: AsyncIterable<T>) => {
+	const all: T[] = [];
+	for await (const state of states) all.push(state);
+	return all;
+};
+
+describe('cache with @stream', () => {
+	const firstTags = { data: { tags: ['a'] }, hasNext: true };
+	const lastTags = {
+		incremental: [{ path: ['tags', 1], items: ['b'] }],
+		hasNext: false,
+	};
+
+	test('an aborted stream leaves nothing: cache-first asks the network again', async () => {
+		const cache = normalizedCache();
+		const controller = new AbortController();
+		const live = stream(controller.signal);
+		const api = server((_, count) =>
+			count === 1 ? live.response : whole(firstTags, lastTags),
+		);
+		const client = clientOf(api, { cache });
+		const first = client.query(ListQuery, undefined as never, {
+			signal: controller.signal,
+		});
+		live.write(open + part(firstTags));
+		await tick();
+		controller.abort(new Error('stop'));
+		await expect(first).rejects.toThrow('stop');
+		expect(cache.read(ListQuery, {})).toBeUndefined();
+		expect(await client.query(ListQuery)).toEqual({ tags: ['a', 'b'] });
+		expect(api.sent).toHaveLength(2);
+		expect(cache.read(ListQuery, {})).toEqual({ tags: ['a', 'b'] });
+	});
+
+	test('a failed stream writes nothing', async () => {
+		const cache = normalizedCache();
+		const live = stream();
+		const api = server(() => live.response);
+		const read = clientOf(api, { cache }).query(ListQuery);
+		live.write(open + part(firstTags));
+		await tick();
+		live.close();
+		await expect(read).rejects.toMatchObject({ reason: 'unreachable' });
+		expect(cache.read(ListQuery, {})).toBeUndefined();
+	});
+
+	test('the last state is written once, whole', async () => {
+		const cache = normalizedCache();
+		const live = stream();
+		const api = server(() => live.response);
+		const read = drain(clientOf(api, { cache }).queryIncremental(ListQuery));
+		live.write(open + part(firstTags));
+		await tick();
+		expect(cache.read(ListQuery, {})).toBeUndefined();
+		live.write(part(lastTags) + end);
+		live.close();
+		expect((await read).map((s) => s.hasNext)).toEqual([true, false]);
+		expect(cache.read(ListQuery, {})).toEqual({ tags: ['a', 'b'] });
+	});
+});
+
+describe('dedupe and the cache', () => {
+	test('a call that writes the cache does not share a stream with one that does not', async () => {
+		const cache = normalizedCache();
+		const api = server(() => whole(first, second));
+		const client = clientOf(api, { cache });
+		const [quiet] = await Promise.all([
+			client.query(UserQuery, undefined as never, { fetchPolicy: 'no-cache' }),
+			client.query(UserQuery, undefined as never, {
+				fetchPolicy: 'network-only',
+			}),
+		]);
+		expect(quiet.user.name).toBe('Ada');
+		expect(api.sent).toHaveLength(2);
+		expect(cache.read(UserQuery, {})).toEqual(quiet);
+	});
+
+	test('a no-cache call writes nothing, even beside a sharing one', async () => {
+		const cache = normalizedCache();
+		const api = server(() => whole(first, second));
+		await clientOf(api, { cache }).query(UserQuery, undefined as never, {
+			fetchPolicy: 'no-cache',
+		});
+		expect(cache.read(UserQuery, {})).toBeUndefined();
+	});
+
+	test('a late joiner starts at the newest state', async () => {
+		const live = stream();
+		const api = server(() => live.response);
+		const client = clientOf(api);
+		const early: unknown[] = [];
+		const a = (async () => {
+			for await (const state of client.queryIncremental(ListQuery))
+				early.push(state);
+		})();
+		live.write(open + part({ data: { tags: ['a'] }, hasNext: true }));
+		live.write(
+			part({
+				incremental: [{ path: ['tags', 1], items: ['b'] }],
+				hasNext: true,
+			}),
+		);
+		await tick();
+		expect(early).toHaveLength(2);
+		const late: { data: unknown; hasNext: boolean }[] = [];
+		const b = (async () => {
+			for await (const state of client.queryIncremental(ListQuery))
+				late.push(state);
+		})();
+		await tick();
+		live.write(
+			part({
+				incremental: [{ path: ['tags', 2], items: ['c'] }],
+				hasNext: false,
+			}) + end,
+		);
+		live.close();
+		await Promise.all([a, b]);
+		expect(api.sent).toHaveLength(1);
+		expect(late.map((s) => s.data)).toEqual([
+			{ tags: ['a', 'b'] },
+			{ tags: ['a', 'b', 'c'] },
+		]);
+		expect(early).toHaveLength(3);
+	});
+});
+
+describe('queryIncremental on a plain document', () => {
+	test('goes through the regular path: the plain accept, and deduplication', async () => {
+		const api = server(() => Response.json({ data: { user: { id: '1' } } }));
+		const client = clientOf(api);
+		const [a, b] = await Promise.all([
+			drain(client.queryIncremental(PlainQuery)),
+			drain(client.queryIncremental(PlainQuery)),
+		]);
+		expect(a).toEqual([
+			{ data: { user: { id: '1' } }, errors: [], hasNext: false },
+		]);
+		expect(b).toEqual(a);
+		expect(api.sent).toHaveLength(1);
+		expect(api.sent[0]?.headers.get('accept')).not.toContain('multipart');
+	});
+
+	test('is batched as any query is', async () => {
+		const Other = parse('query Other { other { id } }') as TypedDocumentNode<
+			{ other: { id: string } },
+			Record<string, never>
+		>;
+		const api = server(() =>
+			Response.json([
+				{ data: { user: { id: '1' } } },
+				{ data: { other: { id: '2' } } },
+			]),
+		);
+		const client = clientOf(api, { batch: {} });
+		const [a, b] = await Promise.all([
+			drain(client.queryIncremental(PlainQuery)),
+			drain(client.queryIncremental(Other)),
+		]);
+		expect(a[0]?.data).toEqual({ user: { id: '1' } });
+		expect(b[0]?.data).toEqual({ other: { id: '2' } });
+		expect(api.sent).toHaveLength(1);
+		expect(Array.isArray(api.sent[0]?.body)).toBe(true);
+	});
+
+	test('reads the cache as a query does', async () => {
+		const cache = normalizedCache();
+		const api = server(() =>
+			Response.json({ data: { user: { __typename: 'User', id: '1' } } }),
+		);
+		const client = clientOf(api, { cache });
+		await drain(client.queryIncremental(PlainQuery));
+		await drain(client.queryIncremental(PlainQuery));
+		expect(api.sent).toHaveLength(1);
+	});
+});
+
+describe('a client without group()', () => {
+	/** The client httpyz makes, with the per-call group it offers taken away. */
+	function withoutGroup(api: ReturnType<typeof server>) {
+		const real = createHttpClient({ baseUrl: url, fetch: api.fetch });
+		return new Proxy(real, {
+			get(target, key) {
+				if (key === 'group') return undefined;
+				const value = Reflect.get(target, key, target);
+				return typeof value === 'function' ? value.bind(target) : value;
+			},
+		});
+	}
+
+	test('sends the plain accept and reads JSON', async () => {
+		const api = server(() =>
+			Response.json({
+				data: { user: { __typename: 'User', id: '1', name: 'Ada' } },
+			}),
+		);
+		const client = createGraphQLClient({ http: withoutGroup(api) });
+		expect((await client.query(UserQuery)).user.name).toBe('Ada');
+		const states = await drain(client.queryIncremental(UserQuery));
+		expect(states).toHaveLength(1);
+		expect(states[0]?.hasNext).toBe(false);
+		for (const sent of api.sent)
+			expect(sent.headers.get('accept')).not.toContain('multipart');
+	});
+});
+
+describe('onUnauthenticated', () => {
+	const signedOut = {
+		completed: [
+			{
+				id: '0',
+				errors: [
+					{ message: 'Signed out', extensions: { http: { status: 401 } } },
+				],
+			},
+		],
+		hasNext: false,
+	};
+
+	test('queryIncremental calls it once, on the first part holding a 401', async () => {
+		const calls: unknown[] = [];
+		const live = stream();
+		const api = server(() => live.response);
+		const client = clientOf(api, {
+			onUnauthenticated: (error) => {
+				calls.push(error);
+			},
+		});
+		const seen: number[] = [];
+		const read = (async () => {
+			for await (const state of client.queryIncremental(UserQuery))
+				seen.push(calls.length + state.errors.length * 10);
+		})();
+		live.write(open + part(first));
+		await tick();
+		expect(calls).toHaveLength(0);
+		live.write(part(signedOut) + end);
+		live.close();
+		await read;
+		expect(calls).toHaveLength(1);
+		expect(calls[0]).toBeInstanceOf(ApiError);
+		expect((calls[0] as ApiError).status).toBe(401);
+		// The hook ran before the caller got that state.
+		expect(seen).toEqual([0, 11]);
+	});
+
+	test('a failure that is not a 401 does not call it', async () => {
+		const calls: unknown[] = [];
+		const api = server(() =>
+			whole(first, {
+				completed: [{ id: '0', errors: [{ message: 'late' }] }],
+				hasNext: false,
+			}),
+		);
+		await drain(
+			clientOf(api, {
+				onUnauthenticated: (e) => void calls.push(e),
+			}).queryIncremental(UserQuery),
+		);
+		expect(calls).toHaveLength(0);
+	});
+
+	test('query calls it once as well', async () => {
+		const calls: unknown[] = [];
+		const api = server(() => whole(first, signedOut));
+		await expect(
+			clientOf(api, { onUnauthenticated: (e) => void calls.push(e) }).query(
+				UserQuery,
+			),
+		).rejects.toBeInstanceOf(ApiError);
+		expect(calls).toHaveLength(1);
+	});
+});
+
+describe('timeout and watchers', () => {
+	test('a stream that stalls past the timeout is a timeout', async () => {
+		const api = server((sent) => stream(sent.signal).response);
+		const read = drain(
+			clientOf(api, { retry: false }).queryIncremental(
+				UserQuery,
+				undefined as never,
+				{ timeout: 50 },
+			),
+		);
+		await expect(read).rejects.toMatchObject({
+			name: 'ApiUnavailableError',
+			reason: 'timeout',
+		});
+	});
+
+	test('a part reaching a watcher calls it per part that changes what it reads', async () => {
+		const Twice = parse(
+			'query Twice { user { id ... @defer(label: "a") { name } ... @defer(label: "b") { email } } }',
+		) as TypedDocumentNode<
+			{ user: { id: string; name?: string; email?: string } },
+			Record<string, never>
+		>;
+		const Name = parse('query N { user { id name } }') as TypedDocumentNode<
+			{ user: { id: string; name: string } },
+			Record<string, never>
+		>;
+		const Email = parse('query E { user { id email } }') as TypedDocumentNode<
+			{ user: { id: string; email: string } },
+			Record<string, never>
+		>;
+		const cache = normalizedCache();
+		const names: unknown[] = [];
+		const emails: unknown[] = [];
+		cache.watch(Name, {}, (data) => names.push(data));
+		cache.watch(Email, {}, (data) => emails.push(data));
+		const live = stream();
+		const api = server(() => live.response);
+		const read = drain(clientOf(api, { cache }).queryIncremental(Twice));
+		live.write(
+			open +
+				part({
+					data: { user: { __typename: 'User', id: '1' } },
+					pending: [
+						{ id: '0', path: ['user'], label: 'a' },
+						{ id: '1', path: ['user'], label: 'b' },
+					],
+					hasNext: true,
+				}),
+		);
+		await tick();
+		expect(names).toHaveLength(0);
+		live.write(
+			part({
+				incremental: [{ id: '0', data: { name: 'Ada' } }],
+				completed: [{ id: '0' }],
+				hasNext: true,
+			}),
+		);
+		await tick();
+		expect(names).toHaveLength(1);
+		expect(emails).toHaveLength(0);
+		live.write(
+			part({
+				incremental: [{ id: '1', data: { email: 'ada@test' } }],
+				completed: [{ id: '1' }],
+				hasNext: false,
+			}) + end,
+		);
+		live.close();
+		await read;
+		expect(names).toHaveLength(1);
+		expect(emails).toEqual([
+			{ user: { __typename: 'User', id: '1', email: 'ada@test' } },
+		]);
 	});
 });

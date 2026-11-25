@@ -71,7 +71,11 @@ async function* readStream(
 ): AsyncGenerator<Snapshot, void, undefined> {
 	const boundary = boundaryOf(response.headers.get('content-type'));
 	if (!response.body || !boundary)
-		throw new ApiUnavailableError('invalid-response');
+		throw new ApiUnavailableError('invalid-response', {
+			cause: new TypeError(
+				'Incremental delivery: a multipart reply has no boundary',
+			),
+		});
 	let state = initial;
 	try {
 		for await (const part of readParts(response.body, boundary)) {

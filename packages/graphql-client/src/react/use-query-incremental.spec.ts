@@ -120,6 +120,45 @@ describe('useQuery with @defer', () => {
 		expect(result.current.hasNext).toBe(false);
 	});
 
+	test('a 401 in a part calls onUnauthenticated once', async () => {
+		const api = streaming();
+		const calls: unknown[] = [];
+		const client = createGraphQLClient({
+			url,
+			fetch: api.fetch,
+			onUnauthenticated: (error) => {
+				calls.push(error);
+			},
+		});
+		const { result } = renderHook(() => useQuery(UserQuery), {
+			wrapper: withClient(client),
+		});
+		await waitFor(() => expect(api.writers).toHaveLength(1));
+		await feed(
+			api.writers[0],
+			open +
+				part(first) +
+				part({
+					completed: [
+						{
+							id: '0',
+							errors: [
+								{
+									message: 'Signed out',
+									extensions: { http: { status: 401 } },
+								},
+							],
+						},
+					],
+					hasNext: false,
+				}) +
+				end,
+			true,
+		);
+		await waitFor(() => expect(result.current.error).toBeInstanceOf(ApiError));
+		expect(calls).toHaveLength(1);
+	});
+
 	test('with a cache, the parts show before the cache holds the whole result', async () => {
 		const api = streaming();
 		const client = createGraphQLClient({

@@ -202,6 +202,11 @@ await client.query(UserQuery, { id: '42' }, {
 `query()` refuses a mutation document and `mutate()` a query, with a
 `TypeError` (`query() was given a mutation`).
 
+A query that selects `@defer` or `@stream` is sent asking for
+`multipart/mixed`: `query()` waits for the last part and resolves with the
+merged result (`queryIncremental` yields each state as it arrives). See
+[Incremental delivery](incremental.md).
+
 ## Execute
 
 `execute` runs a query or a mutation, whichever the document holds, for code
