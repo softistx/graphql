@@ -1,5 +1,11 @@
 # @nxgt/graphql-codegen-msw
 
+## 0.5.0
+
+### Minor Changes
+
+- [#175](https://github.com/softistx/graphql/pull/175) [`3402b89`](https://github.com/softistx/graphql/commit/3402b89372bc9807adcc8b23945bd64499c553d4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A query or mutation handler answers `@defer` and `@stream` over `multipart/mixed`: `mock<Operation>(resolver, { incremental: { execute, delay } })` splits the resolver's data into graphql 17's incremental parts when the request accepts `multipart/mixed` and the operation selects the directives, with `incrementalExecutorOf(schema)` (graphql 17's `experimentalExecuteIncrementally`) from the `./runtime` subpath. Every other request, and graphql 16, keep the JSON answer.
+
 ## 0.4.0
 
 ### Minor Changes

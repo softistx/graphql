@@ -1,5 +1,11 @@
 # @nxgt/graphql-codegen-zod
 
+## 0.6.0
+
+### Minor Changes
+
+- [#174](https://github.com/softistx/graphql/pull/174) [`78685b1`](https://github.com/softistx/graphql/commit/78685b1a8d21b98f7e1e2ceae2468a25182047c7) Thanks [@SteveGT96](https://github.com/SteveGT96)! - A literal `@defer(if: false)` is no longer read as a defer: the fields it wraps stay required in the result schema. `@defer` with no `if`, `if: true` or `if: $var` still makes its fields optional, as before.
+
 ## 0.5.0
 
 ### Minor Changes
