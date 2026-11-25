@@ -5,6 +5,8 @@ import type { GraphQLDocument } from '../document';
  * graphql-codegen's `fragment-matcher` plugin writes it:
  * `{ Node: ['User', 'Book'], SearchResult: ['User', 'Book'] }`. With it, a
  * fragment on an abstract type matches exactly the types listed.
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export type PossibleTypes = Readonly<Record<string, readonly string[]>>;
 
@@ -13,11 +15,14 @@ export type PossibleTypes = Readonly<Record<string, readonly string[]>>;
  * object's fields by their names (aliases resolved): `null` stores the
  * object inside its parent instead. The entity's key is
  * `<__typename>:<identity>`.
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export type CacheKeys = Readonly<
 	Record<string, (object: Readonly<Record<string, unknown>>) => string | null>
 >;
 
+/** @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md. */
 export interface NormalizedCacheOptions {
 	/** The abstract types' members, for fragments on interfaces and unions. */
 	possibleTypes?: PossibleTypes;
@@ -35,6 +40,8 @@ export interface NormalizedCacheOptions {
 /**
  * An entity: its key (`'Book:1'`), or an object holding its `__typename`
  * and the fields its identity reads (`{ __typename: 'Book', id: '1' }`).
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export type EntityRef =
 	| string
@@ -45,19 +52,27 @@ export type EntityRef =
  * (null, a boolean, a number, a string, a plain object or an array);
  * `undefined` removes the field, so the next read that needs it goes to
  * the network. A field holding an entity holds `{ __ref: '<key>' }`.
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export type FieldModifier = (current: unknown) => unknown;
 
 /**
  * The variables then one more argument (the data, the callback): the
  * variables may be left out when the document requires none.
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export type VariablesThen<TVariables, TLast> =
 	Record<string, never> extends TVariables
 		? [last: TLast] | [variables: TVariables | undefined, last: TLast]
 		: [variables: TVariables, last: TLast];
 
-/** Which fragment of a fragment document, and its variables, if it reads any. */
+/**
+ * Which fragment of a fragment document, and its variables, if it reads any.
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
+ */
 export interface FragmentOptions {
 	/** The fragment to read. Default: the document's first, the one the client preset defines. */
 	readonly fragmentName?: string;
@@ -72,6 +87,8 @@ export interface FragmentOptions {
  *
  * Implemented by `normalizedCache()`, and not meant to be implemented
  * elsewhere: it may gain methods in a minor version.
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export interface GraphQLCache {
 	/**

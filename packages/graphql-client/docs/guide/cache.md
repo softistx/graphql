@@ -1,5 +1,7 @@
 # Normalized cache
 
+> The normalized cache is **deprecated** and removed in the next major: use `@softistx/riva-graphql`'s `query()`, `mutation()` and `normalized()`. See [Migrate to riva](migrate-to-riva.md).
+
 An optional cache for the browser. Each object with an identity is stored once,
 so every result that holds it reads its latest fields, a mutation's result
 updates the queries already shown, and a query whose result is already cached

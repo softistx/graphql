@@ -72,8 +72,8 @@ preset's options, set in this same `codegen.ts`.
 
 | Subpath | What it holds |
 | --- | --- |
-| `@softistx/graphql-client` | the client, its errors and the normalized cache |
-| `@softistx/graphql-client/react` | `GraphQLProvider`, `useClient`, `useQuery`, `useMutation`, `useSubscription`, `useFragment` (React 19) |
+| `@softistx/graphql-client` | the client, its errors and the normalized cache (deprecated) |
+| `@softistx/graphql-client/react` | `GraphQLProvider`, `useClient`, `useQuery`, `useMutation`, `useSubscription`, `useFragment` (React 19; deprecated) |
 
 ## Usage
 
@@ -262,7 +262,9 @@ const client = createGraphQLClient({
 See [Persisted queries](docs/guide/client.md#persisted-queries) and
 [Batching](docs/guide/client.md#batching).
 
-### Normalized cache (browser)
+### Normalized cache (browser) (deprecated)
+
+> **Deprecated, removed in the next major.** `normalizedCache` is replaced by `@softistx/riva-graphql`'s `query()`, `mutation()` and `normalized()`. Nothing changes meanwhile. See [Migrate to riva](docs/guide/migrate-to-riva.md).
 
 ```ts
 import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
@@ -294,7 +296,9 @@ Off by default: entities stored once by `__typename` and `id`, `fetchPolicy`
 per query, and `client.cache` to read, write and watch them. A client created
 without `cache` has `client.cache` typed `undefined`. See [Normalized cache](docs/guide/cache.md).
 
-### React
+### React (deprecated)
+
+> **Deprecated, removed in the next major.** The `@softistx/graphql-client/react` subpath is replaced by `@softistx/riva-react`'s hooks. Nothing changes meanwhile. See [Migrate to riva](docs/guide/migrate-to-riva.md).
 
 ```tsx
 import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';

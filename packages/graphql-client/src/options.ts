@@ -43,6 +43,8 @@ interface CommonOptions {
 	 * The client then adds `__typename` to each selection set it sends. For
 	 * a browser: on a server, where one client serves one request, leave it
 	 * off. Default: none.
+	 *
+	 * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
 	 */
 	cache?: GraphQLCache;
 }
@@ -96,6 +98,8 @@ export interface QueryOptions extends CallOptions {
 	 * Where the result comes from: the cache, the network, or both. Default:
 	 * `cache-first` with a cache; without one, the network, and `cache-only`
 	 * throws.
+	 *
+	 * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
 	 */
 	fetchPolicy?: FetchPolicy;
 }
@@ -194,6 +198,8 @@ export interface GraphQLClient<
 	/**
 	 * The cache given as `cache`, for reads, writes, evictions and watches;
 	 * `undefined` for a client created without one.
+	 *
+	 * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
 	 */
 	readonly cache: TCache;
 }

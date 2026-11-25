@@ -1,5 +1,7 @@
 # React
 
+> The `./react` subpath is **deprecated** and removed in the next major: use `@softistx/riva-react`'s hooks. See [Migrate to riva](migrate-to-riva.md).
+
 `@softistx/graphql-client/react` binds a client to React 19 components: a
 provider, and one hook per kind of operation, typed from the same documents
 as `client.query`, `client.mutate` and `client.subscribe`.

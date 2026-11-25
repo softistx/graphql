@@ -39,6 +39,8 @@ import { writeResult } from './write';
  *   cache: normalizedCache({ possibleTypes, keys: { Book: (book) => String(book.isbn) } }),
  * });
  * ```
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export function normalizedCache(
 	options: NormalizedCacheOptions = {},
