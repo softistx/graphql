@@ -66,13 +66,13 @@
 		"@graphql-codegen/typescript": "6.1.2",
 		"@graphql-codegen/typescript-operations": "6.1.10",
 		"@graphql-typed-document-node/core": "^3.2.0",
-		"@mswjs/interceptors": "0.45.7",
+		"@mswjs/interceptors": "0.45.12",
 		"@softistx/graphql-client": "workspace:^",
 		"@softistx/graphql-codegen-zod": "workspace:^",
 		"@types/bun": "^1.4.5",
 		"graphql": "16.11.0",
-		"msw": "3.0.3",
-		"zod": "4.6.5"
+		"msw": "3.0.7",
+		"zod": "4.6.7"
 	},
 	"peerDependencies": {
 		"graphql": "^16.11.0 || ^17.0.0",
