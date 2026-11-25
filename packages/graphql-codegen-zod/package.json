@@ -63,7 +63,7 @@
 	"devDependencies": {
 		"@softistx/graphql-scalars": "workspace:^",
 		"@nxgt/zod": "^0.2.0",
-		"@types/bun": "^1.4.0",
+		"@types/bun": "^1.4.5",
 		"graphql": "16.11.0",
 		"zod": "4.6.5"
 	},
