@@ -53,6 +53,10 @@ hand, wrap its result in `DeepPartial`, which the package exports:
 ```ts
 import type { DeepPartial, IncrementalResult } from '@softistx/graphql-client';
 
+type ProfileResult = {
+  me: { id: string; posts: { id: string; title: string }[] };
+};
+
 type Progress = IncrementalResult<DeepPartial<ProfileResult>>;
 ```
 
@@ -66,7 +70,7 @@ type Progress = IncrementalResult<DeepPartial<ProfileResult>>;
   `signal` already aborted rejects before anything is sent.
 - A document without `@defer` or `@stream` works too: it goes through the
   regular path (its normal `Accept`, batching, deduplication and cache) and
-  yields one state with `hasNext: false`.
+  yields one state with `hasNext: false`, its GraphQL errors in that state.
 - **`onUnauthenticated`** runs once, on the first state whose errors hold a
   401 (`extensions.http.status`), before you get that state; the stream goes
   on.
