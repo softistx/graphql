@@ -12,6 +12,8 @@ import { writeToCache } from './report';
  * - `no-cache`: the network, and the cache is left as it is.
  *
  * Without a cache, every query goes to the network, and `cache-only` throws.
+ *
+ * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export type FetchPolicy =
 	| 'cache-first'

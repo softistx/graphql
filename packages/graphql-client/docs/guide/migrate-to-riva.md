@@ -84,9 +84,14 @@ await renameBook.run(client, { id: '1', title: 'Dune' });
 | `createGraphQLClient({ cache })` | `query(DOC, { cache })` and `mutation(DOC, { cache })`: the policy is per definition; share one `normalized()` between them |
 | `client.query(DOC, vars)` | `def.ensure(client, vars)`, read with `client.get(def, vars)` |
 | `client.mutate(DOC, vars)` | `def.run(client, vars)` |
-| `fetchPolicy: 'network-only'` | `def.invalidate(client, vars)` marks the entry stale; `staleTime`, `gcTime` and `refetchOnFocus` decide when it refetches |
+| `fetchPolicy: 'cache-first'` (the default) | approximately `staleTime`: fresh data is served without a request |
+| `fetchPolicy: 'network-only'` | `def.invalidate(client, vars)` then `def.ensure(client, vars)` |
+| `fetchPolicy: 'cache-only'`, `'no-cache'` | no documented riva equivalent |
 | `client.mutate(...)` updating cached queries | `mutation(DOC, { cache })`, `invalidates`, `updates(tx, data, vars)` or `optimistic(vars, tx)` |
-| `client.cache.*` (`read`, `write`, `watch`, `readFragment`, `watchFragment`, `evict`, `modify`, `reset`) | riva's core entity store, `@softistx/riva/entities` (see the riva core entities guide) |
+| `client.cache.read(...)`, `write(...)`, `evict(...)` | `readEntity(client, 'Type:id')`, `writeEntity` and `evict` from `@softistx/riva/entities` |
+| `client.cache.evict(...)` marking data stale | `invalidateEntity` from `@softistx/riva/entities` |
+| `client.cache.watchFragment(...)` | `useFragment<T>('Type:id')` from `@softistx/riva-react/entities` |
+| `client.cache.watch(...)`, `modify(...)`, `reset()`, `readFragment(...)` | no documented riva equivalent |
 
 Traps, as riva documents them:
 
