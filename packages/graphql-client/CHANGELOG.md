@@ -1,5 +1,22 @@
 # @nxgt/graphql-client
 
+## 0.12.0
+
+### Minor Changes
+
+- [#186](https://github.com/softistx/graphql/pull/186) [`d086911`](https://github.com/softistx/graphql/commit/d086911ff051dcf56c89da71d26da197f1a01af4) Thanks [@SteveGT96](https://github.com/SteveGT96)! - One API for `@defer` and `@stream`, as Apollo Client's. `client.query` now returns a value that is both a `Promise` (the whole, final result, as before) and an `AsyncIterable` of the merged states `{ data, errors, dataState }`. The request is sent once however it is consumed, and a plain JSON answer yields one `'complete'` state. `useQuery` stays `loading` until the result is complete and returns `dataState` (`'empty'`, `'streaming'`, `'complete'`), a discriminated type: `data` is typed `T` in both states; a refetch keeps the previous whole result until the new one is whole. The cache writes (a quiet refetch over a whole result writes the cache once, with the whole new result), shared identical streams, the absence of batching for incremental operations and persisted queries are unchanged. New exported types: `QueryCall`, `StreamingResult`, `CompleteResult`; `IncrementalResult<T>` is now the union of the last two.
+
+  **Breaking** (a pre-1.0 minor): `client.queryIncremental` and `hasNext` are removed.
+
+  Migration:
+  - `client.queryIncremental(q)` becomes `client.query(q)`, iterated with `for await`.
+  - `state.hasNext` becomes `state.dataState !== 'complete'` (`'streaming'` or `'complete'`).
+  - `state.data` is typed `T` in both states, as in Apollo Client 4: while `'streaming'` a deferred field may be missing at run time. `DeepPartial` stays exported as an opt-in helper for a hand-typed document.
+  - Leaving the loop: a `break` closes the request unless the call is also awaited; a `signal` always aborts it, and both consumers reject with `AbortError`.
+  - `execute` on a query returns a plain `Promise`, not the iterable `QueryCall` of `query`.
+  - A plain `client.query` that fails and is never awaited no longer raises an `unhandledRejection`.
+  - `useQuery(...).hasNext` becomes `useQuery(...).dataState`; `loading` now stays `true` until the last part, where it used to turn `false` on the first.
+
 ## 0.11.0
 
 ### Minor Changes
@@ -47,11 +64,11 @@
 ### Minor Changes
 
 - [#103](https://github.com/softistx/nxgt-graphql/pull/103) [`a7d46bb`](https://github.com/softistx/nxgt-graphql/commit/a7d46bbddb2a30f9906158370a793db1ac676d23) Thanks [@SteveGT96](https://github.com/SteveGT96)! - **Breaking: a subscription refused with an error status's event stream now rejects with the `ApiError` the stream carries**, instead of an `ApiStatusError` holding the stream's raw text. graphql-yoga refuses a subscription that way before it starts: a variable missing or of the wrong type (400), an error carrying `extensions.http.status` thrown before the subscription starts (that status), and APQ's `PersistedQueryNotFound` (404). The client reads the body's events with `@nxgt/httpyz`'s `createSseParser`, and the first `next` event whose data carries GraphQL `errors` becomes the same `ApiError` a refused JSON body gives: `status` is `extensions.http.status`, else the HTTP status; `httpStatus` is the response's status as it came; the 401 hook (`onUnauthenticated`) runs for a 401 as it does for JSON.
-  
+
   APQ subscriptions on graphql-yoga now work with `useAPQ()`'s defaults: the 404 event stream is read as `PersistedQueryNotFound`, and the client connects once more with the query text, exactly once. `useAPQ({ responseConfig: { forceStatusCodeOk: true } })`, which 0.3 needed, is no longer required; it still works.
-  
+
   Unchanged: an error status's event stream with no GraphQL errors in it (no `next` event, a result without `errors`, data that is not JSON) is still an `ApiStatusError(status)` whose `body` is the stream's raw text, and a refused body that cannot be read is still an `ApiStatusError(status)` with `body` undefined and the read error as `cause`. Queries and mutations are not affected.
-  
+
   Migration: code that caught `ApiStatusError` for a refused subscription and parsed its `body` for `event: next` gets an `ApiError` now. Test it with `isApiError(error)` and read `error.errors`, `error.code` and `error.status` (or `error.httpStatus` for the HTTP status as it came) instead of parsing the text. If you set `forceStatusCodeOk` on graphql-yoga's `useAPQ` only for this client's subscriptions, you can remove it.
 
 ## 0.3.1
@@ -65,9 +82,9 @@
 ### Minor Changes
 
 - [#98](https://github.com/softistx/nxgt-graphql/pull/98) [`8067a48`](https://github.com/softistx/nxgt-graphql/commit/8067a48d290630e1c593eb46301c733ec7dfbf8d) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Requires `@nxgt/httpyz` 0.4. A timeout that fires while the reply body is read now comes from httpyz itself.
-  
+
   What changes for you: a body-read timeout is still `ApiUnavailableError('timeout')`, but its `cause` is now httpyz's `TimeoutError` (message `reply body not read within <n> ms`, with `timeout`, `method` and `path`, the signal's `DOMException` as its own `cause`) instead of the bare `DOMException`. Code that reads `error.cause` for a timeout sees the change; code that reads `reason` does not. An httpyz client of your own from before 0.4, passed as `http`, still gets `ApiUnavailableError('timeout')` for it.
-  
+
   Unchanged: a subscription refused with an error status's event stream still rejects with `ApiStatusError`, its `body` the stream's raw text. The declarations now resolve fully under `moduleResolution: nodenext` too, so an unknown option to `createGraphQLClient` is a type error there, as it already was under `bundler`.
 
 ## 0.2.0
@@ -75,11 +92,11 @@
 ### Minor Changes
 
 - [#95](https://github.com/softistx/nxgt-graphql/pull/95) [`690500c`](https://github.com/softistx/nxgt-graphql/commit/690500c0009e237619dfcccfaf06eaa3fd7e7316) Thanks [@SteveGT96](https://github.com/SteveGT96)! - **Breaking: an `ApiError`'s `status` is now a failure status unless `extensions.http.status` names another.** With no `extensions.http.status`, `status` is the HTTP status when it is 400 or above, else `400`; it used to be the HTTP status as it was, so a refusal sent on HTTP 200 (`200 {"errors":[…]}`, as graphql-yoga answers an error thrown in a resolver) read `status === 200` and now reads `400`. `httpStatus` keeps the HTTP status as it came (`200` there), and an `extensions.http.status` still wins on any HTTP status. A server answering its own caller with `error.status` no longer answers a refusal with 200; code that told a refusal on 200 apart by `status === 200` reads `httpStatus` instead. Nothing else about the errors changes: `onUnauthenticated` still runs for an extension's 401 or an HTTP 401. `ApiStatusError` gains `statusText`, the response's reason phrase (`Not Found`; `''` when the response had none, as over HTTP/2, or when a reply labelled JSON did not parse), set from the response for a query, a mutation, a batch and a refused subscription; built by hand, it takes it as an option beside `cause`, `new ApiStatusError(404, body, { statusText: 'Not Found' })`, the two- and three-argument forms unchanged (`ApiStatusErrorOptions`).
-  
+
   `ApiErrorExtensions` is now an interface, so an application types the keys its API sends by declaration merging, `declare module '@nxgt/graphql-client' { interface ApiErrorExtensions { field?: string } }`: `error.extensions.field` and `error.errors[i].extensions?.field` are then `string | undefined`. Every other key stays `unknown`.
-  
+
   `client.execute(document, variables?, options?)` runs a query or a mutation, whichever the document holds, exactly as `query` or `mutate` would (retries, deduplication, batching, cache, errors and the 401 hook included), for code that forwards documents it does not choose. Its options are `CallOptions` (`signal`, `headers`, `timeout`), what both take: a document's types do not say whether it is a query. A subscription rejects with `TypeError: execute() was given a subscription: use subscribe()`, before anything is sent.
-  
+
   `createGraphQLClient`'s type follows its options: given a `cache`, it returns a `GraphQLClient<GraphQLCache>`, whose `client.cache` is read without a `!`; given none, a `GraphQLClient<undefined>`, whose `client.cache` is `undefined`, as it always was at runtime; given options typed `GraphQLClientOptions`, the `GraphQLClient` it returned before. `GraphQLClient` takes the cache's type as an optional parameter whose default is the former type, so `GraphQLClient`, `GraphQLProvider`'s `client`, `useClient()` and every hook take either kind of client unchanged. Nothing changes at runtime. One case that compiled before is now a type error: using `client.cache` on a client created without one (`client.cache!.read(…)`, `client.cache?.read(…)`, or `if (client.cache)`, which TypeScript now narrows to `never`); such code read a cache that was never there, and type the client `GraphQLClient` where it may be either. `createGraphQLClient` is overloaded for this: an option it does not take is now reported as `No overload matches this call`, the option still named.
 
 ## 0.1.0
