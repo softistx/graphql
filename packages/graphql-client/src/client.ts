@@ -4,6 +4,7 @@ import type { GraphQLCache } from './cache/types';
 import { Deduplicator } from './dedupe';
 import { ApiError, ApiStatusError } from './errors';
 import { IncrementalFlights } from './incremental/flights';
+import type { QueryCall } from './incremental/result';
 import type {
 	GraphQLClient,
 	GraphQLClientOptions,
@@ -12,8 +13,8 @@ import type {
 import {
 	type ClientContext,
 	executedKind,
-	incrementalQuery,
 	operationFor,
+	queryCall,
 	run,
 } from './run';
 import type { Transport } from './send';
@@ -51,14 +52,7 @@ export function createGraphQLClient(
 	};
 	return {
 		query: (document, ...[variables, call]) =>
-			run(context, document, 'query', variables, call) as Promise<never>,
-		queryIncremental: (document, ...[variables, call]) =>
-			incrementalQuery(
-				context,
-				document,
-				variables,
-				call,
-			) as AsyncIterable<never>,
+			queryCall(context, document, variables, call) as QueryCall<never>,
 		mutate: (document, ...[variables, call]) =>
 			run(context, document, 'mutation', variables, call) as Promise<never>,
 		// async: a document refused here rejects, as `query` and `mutate` do.

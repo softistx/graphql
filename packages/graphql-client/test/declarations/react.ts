@@ -120,3 +120,27 @@ export function useRefusals() {
 	// @ts-expect-error: the fragment's data has no pages
 	useFragment(BookCard, 'Book:1')?.pages;
 }
+
+// `useQuery` is a union on `dataState`: `data` is `DeepPartial` while
+// `'streaming'`, whole when `'complete'`, absent when `'empty'`.
+export function useStreamingBook(id: string) {
+	const { data, dataState, loading, refetch } = useQuery(BookQuery, { id });
+	const state: 'empty' | 'streaming' | 'complete' = dataState;
+	const result = useQuery(BookQuery, { id });
+	if (result.dataState === 'empty') {
+		const none: undefined = result.data;
+		void none;
+	} else if (result.dataState === 'streaming') {
+		const title: string | undefined = result.data.book?.title;
+		void title;
+		// @ts-expect-error a streaming `data` may lack any field
+		const whole: { book: { title: string } } = result.data;
+		void whole;
+	} else {
+		const title: string | undefined = result.data.book?.title;
+		void title;
+	}
+	// @ts-expect-error `hasNext` is `dataState !== 'complete'`
+	result.hasNext;
+	return { data, state, loading, refetch };
+}

@@ -203,8 +203,9 @@ await client.query(UserQuery, { id: '42' }, {
 `TypeError` (`query() was given a mutation`).
 
 A query that selects `@defer` or `@stream` is sent asking for
-`multipart/mixed`: `query()` waits for the last part and resolves with the
-merged result (`queryIncremental` yields each state as it arrives). See
+`multipart/mixed`: `query()` is a promise of the merged result once the last
+part arrived, and an async iterable of each state as it arrives (`for await`,
+`dataState` `'streaming'` then `'complete'`), over one request. See
 [Incremental delivery](incremental.md).
 
 ## Execute

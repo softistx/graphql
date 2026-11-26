@@ -207,10 +207,13 @@ when the loop starts, and the connection closes on `complete`, `close()`,
 ### `@defer` and `@stream`
 
 A query with `@defer` or `@stream` is sent asking for `multipart/mixed`;
-`query` waits for the last part and resolves with the merged result, and
-`queryIncremental` yields each state as a part arrives (`IncrementalResult`:
-`data`, `errors`, `hasNext`; `DeepPartial` types a hand-written document's
-partial data). `useQuery` renders per part and returns `hasNext`.
+`client.query` returns one value that is both a promise and an async
+iterable, as in Apollo Client. Awaited, it resolves with the whole merged
+result. Iterated, it yields each state as a part arrives
+(`IncrementalResult`: `data`, `errors` and `dataState`, `'streaming'` with a
+`DeepPartial` `data` until the last state, `'complete'` with the whole `data`).
+The request is sent once, whichever way you read it. `useQuery` renders per
+part, stays `loading` until the last one and returns `dataState`.
 
 ```ts
 import { createGraphQLClient } from '@softistx/graphql-client';
@@ -227,9 +230,17 @@ const ProfileQuery = graphql(`
   }
 `);
 
-for await (const { data, hasNext } of client.queryIncremental(ProfileQuery)) {
-  // data.me.posts is missing until its part arrives
-  console.log(data.me.id, data.me.posts?.length, hasNext);
+// The whole result, as for any query.
+const { me } = await client.query(ProfileQuery);
+
+// Or each state as its part arrives.
+for await (const state of client.query(ProfileQuery)) {
+  if (state.dataState === 'streaming') {
+    // state.data is partial: me.posts is missing until its part arrives
+    console.log(state.data.me?.id);
+  } else {
+    console.log(state.data.me.posts.length);
+  }
 }
 ```
 

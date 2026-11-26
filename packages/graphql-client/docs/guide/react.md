@@ -64,9 +64,14 @@ function Book({ id }: { id: string }) {
 }
 ```
 
-The result holds `data`, `error`, `loading`, `refetch` and `hasNext`, which is
-`true` while more parts of an `@defer` or `@stream` query are coming (always
-`false` otherwise); see [Incremental delivery](incremental.md#react).
+The result holds `data`, `error`, `loading`, `refetch` and `dataState`:
+`'empty'` (no data yet), `'streaming'` (the first part of an `@defer` or
+`@stream` query arrived: `data` is `DeepPartial`, and `loading` stays `true`
+until the last part) or `'complete'` (`data` is the whole result; every other
+query goes `'empty'` then `'complete'`). The type is a union on `dataState`:
+test it to narrow `data`. A `refetch` keeps the previous whole result
+(`'complete'`) until the new one is whole. See [Incremental
+delivery](incremental.md#react).
 
 The variables are typed from the document as `client.query`'s are: optional
 when the operation declares none, refused when one is missing or extra. The

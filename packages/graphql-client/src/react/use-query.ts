@@ -7,6 +7,7 @@ import {
 } from 'react';
 import type { GraphQLDocument } from '../document';
 import type { FetchPolicy } from '../fetch-policy';
+import type { DeepPartial } from '../incremental/result';
 import type { VariablesArgs } from '../options';
 import { useClient } from './context';
 import {
@@ -32,34 +33,52 @@ export interface UseQueryOptions {
 	readonly headers?: HeadersInit;
 }
 
-/** @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md. */
-export interface QueryResult<TResult> {
-	/** The result: with a cache, as the cache holds it now; else the last answer. */
-	readonly data: TResult | undefined;
+/** What every `useQuery` result holds, whatever `dataState` says. */
+interface QueryResultBase<TResult> {
 	/** What the last request rejected with: an `ApiError`, an `ApiStatusError`… Never an abort. */
 	readonly error: unknown;
-	/** A request for these variables is in flight and no cached result answers it. */
-	readonly loading: boolean;
 	/**
-	 * More parts of an `@defer` or `@stream` result are coming: `data` is
-	 * partial and renders again as each part arrives. `false` otherwise.
+	 * A request for these variables is in flight and no cached result answers
+	 * it. With `@defer` or `@stream` it stays `true` until the last part
+	 * arrived.
 	 */
-	readonly hasNext: boolean;
+	readonly loading: boolean;
 	/**
 	 * The query again from the network; resolves with its data, rejects as
 	 * `client.query` does. Rejects at once, sending nothing, while `skip` is
 	 * true (an `Error`) and once kept past its variables or its component (an
-	 * `AbortError`).
+	 * `AbortError`). A refetch keeps the previous whole result on screen
+	 * (`dataState` `'complete'`) until the new one is whole.
 	 */
 	readonly refetch: () => Promise<TResult>;
 }
+
+/**
+ * The result of `useQuery`, a union on `dataState`, as Apollo Client's:
+ * `'empty'` (nothing yet, or skipped, or failed), `'streaming'` (the first
+ * part of an `@defer` or `@stream` result arrived: `data` is
+ * `DeepPartial<TResult>` and renders again as each part arrives) and
+ * `'complete'` (`data` is the whole result: with a cache, as the cache holds
+ * it now; else the last answer).
+ *
+ * @deprecated Use @softistx/riva-react's hooks instead; removed in the next major. See docs/guide/migrate-to-riva.md.
+ */
+export type QueryResult<TResult> = QueryResultBase<TResult> &
+	(
+		| { readonly dataState: 'empty'; readonly data: undefined }
+		| {
+				readonly dataState: 'streaming';
+				readonly data: DeepPartial<TResult>;
+		  }
+		| { readonly dataState: 'complete'; readonly data: TResult }
+	);
 
 const idle: QueryState = {
 	request: undefined,
 	data: undefined,
 	error: undefined,
 	loading: false,
-	hasNext: false,
+	dataState: 'empty',
 };
 
 /**
@@ -86,6 +105,7 @@ export function useQuery<TResult, TVariables>(
 			fetchPolicy,
 			headers,
 			refetches: new Set(),
+			answered: false,
 			disposed: false,
 		}),
 		[client, document, variables, skip, fetchPolicy, headers],
@@ -107,13 +127,20 @@ export function useQuery<TResult, TVariables>(
 	);
 	const answered = cached !== undefined && fromCache(request);
 	const shown = stateFor(state, request, !skip && !answered);
+	const data = cached ?? shown.data;
 	return {
-		data: (cached ?? shown.data) as TResult | undefined,
+		data,
 		error: shown.error,
 		loading: shown.loading,
-		hasNext: shown.hasNext,
+		// A result held with no data is `empty`; a cached one is whole.
+		dataState:
+			data === undefined
+				? 'empty'
+				: cached !== undefined && answered
+					? 'complete'
+					: shown.dataState,
 		refetch,
-	};
+	} as QueryResult<TResult>;
 }
 
 /** The cache read a request shows, unless it skips or its policy leaves the cache alone. */

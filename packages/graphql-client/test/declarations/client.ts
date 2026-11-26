@@ -33,6 +33,7 @@ import {
 	normalizedCache,
 	type PersistedQueries,
 	type PossibleTypes,
+	type QueryCall,
 	type QueryOptions,
 	type QueryRetry,
 	type SubscribeOptions,
@@ -265,28 +266,79 @@ export async function failure() {
 	return undefined;
 }
 
-// `@defer` and `@stream`: each state's data is typed as the document's result.
+// `@defer` and `@stream`: `client.query` is a promise of the whole result and
+// an async iterable of its states, a union on `dataState`.
 export type ProgressiveBook = DeepPartial<{
 	book: { id: string; title: string };
 }>;
+export const awaited = async <TResult>(
+	client: GraphQLClient,
+	document: TypedDocumentNode<TResult, Record<string, never>>,
+): Promise<TResult> => {
+	const call: QueryCall<TResult> = client.query(document);
+	const data: TResult = await call;
+	return data;
+};
 export const progressive = <TResult>(
 	client: GraphQLClient,
 	document: TypedDocumentNode<TResult, Record<string, never>>,
-): AsyncIterable<IncrementalResult<TResult>> =>
-	client.queryIncremental(document);
+): AsyncIterable<IncrementalResult<TResult>> => client.query(document);
 export const progressiveData = async <TResult>(
 	client: GraphQLClient,
 	document: TypedDocumentNode<TResult, Record<string, never>>,
 ): Promise<TResult | undefined> => {
 	let last: TResult | undefined;
-	for await (const state of client.queryIncremental(document)) {
-		const data: TResult = state.data;
-		const more: boolean = state.hasNext;
-		if (!more) last = data;
+	for await (const state of client.query(document)) {
+		if (state.dataState === 'streaming') {
+			const partial: DeepPartial<TResult> = state.data;
+			void partial;
+		} else {
+			const data: TResult = state.data;
+			last = data;
+		}
+		const settled: 'streaming' | 'complete' = state.dataState;
+		void settled;
 	}
 	return last;
+};
+export const bothWays = async <TResult>(
+	client: GraphQLClient,
+	document: TypedDocumentNode<TResult, Record<string, never>>,
+) => {
+	const call = client.query(document);
+	const [data, states] = await Promise.all([
+		call,
+		(async () => {
+			const seen: IncrementalResult<TResult>[] = [];
+			for await (const state of call) seen.push(state);
+			return seen;
+		})(),
+	]);
+	return { data: data satisfies TResult, states };
 };
 // A hand-typed document wraps its result in `DeepPartial` itself.
 export const handTyped = (
 	states: AsyncIterable<IncrementalResult<ProgressiveBook>>,
 ) => states;
+
+// @ts-expect-error `queryIncremental` was removed: iterate `client.query`
+export const removed = (client: GraphQLClient) => client.queryIncremental;
+export const noHasNext = async (client: GraphQLClient) => {
+	for await (const state of client.query(Viewer)) {
+		// @ts-expect-error `hasNext` is `dataState !== 'complete'`
+		state.hasNext;
+	}
+};
+// While streaming, `data` is `DeepPartial`: narrowing on `dataState` is
+// what makes it the whole result.
+export const needsNarrowing = async (client: GraphQLClient) => {
+	for await (const state of client.query(Viewer)) {
+		// @ts-expect-error `data` is partial until `dataState` is 'complete'
+		const id: string = state.data.viewer.id;
+		void id;
+		if (state.dataState === 'complete') {
+			const whole: string = state.data.viewer.id;
+			void whole;
+		}
+	}
+};

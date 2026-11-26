@@ -810,7 +810,7 @@ export type UserFieldsFragment = z.output<typeof zUserFieldsFragment>;
 - **Incremental delivery, `@defer` and `@stream`:** a fragment spread or an
   inline fragment under `@defer` (with a `label`, `if: true` or `if: $v`) has
   its fields `.optional()`, each absent until its part arrives, so a partial
-  result of `graphql-client`'s `queryIncremental` or `useQuery` (`hasNext`)
+  result of `graphql-client`'s iterated `query` or `useQuery` (`dataState`)
   parses. It holds at any depth, and a field also selected outside every
   defer stays required. A literal `@defer(if: false)` is not a defer, so its
   fields are required. A field under `@stream` keeps its element schema: the

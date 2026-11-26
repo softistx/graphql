@@ -29,7 +29,7 @@ const hasGraphql17 =
 		.experimentalExecuteIncrementally === 'function';
 
 // The generated handlers, served by msw's network in this process and read by
-// graphql-client's `queryIncremental`.
+// graphql-client's `query`, iterated.
 const server = setupFetchNetwork();
 beforeAll(() => server.listen());
 afterEach(() => server.resetHandlers());
@@ -76,18 +76,18 @@ function profileExecutor(calls: IncrementalInput[] = []): IncrementalExecutor {
 }
 
 async function states(client: ReturnType<typeof createGraphQLClient>) {
-	const seen: { data: unknown; hasNext: boolean }[] = [];
-	for await (const { data, hasNext } of client.queryIncremental(ProfileQuery, {
+	const seen: { data: unknown; dataState: string }[] = [];
+	for await (const { data, dataState } of client.query(ProfileQuery, {
 		id: 'u_1',
 	}))
-		seen.push({ data, hasNext });
+		seen.push({ data, dataState });
 	return seen;
 }
 
 const client = () => createGraphQLClient({ url: ENDPOINT });
 
 describe('a query handler with incremental delivery', () => {
-	test('answers queryIncremental part by part from the resolver data', async () => {
+	test('answers an iterated query part by part from the resolver data', async () => {
 		const calls: IncrementalInput[] = [];
 		server.use(
 			defaults.mockUserProfileQuery(answer, {
@@ -96,8 +96,8 @@ describe('a query handler with incremental delivery', () => {
 		);
 		const seen = await states(client());
 		expect(seen).toEqual([
-			{ data: { user: { id: 'u_1' } }, hasNext: true },
-			{ data: DATA, hasNext: false },
+			{ data: { user: { id: 'u_1' } }, dataState: 'streaming' },
+			{ data: DATA, dataState: 'complete' },
 		]);
 		expect(calls).toHaveLength(1);
 		expect(calls[0]?.variables).toEqual({ id: 'u_1' });
@@ -122,7 +122,7 @@ describe('a query handler with incremental delivery', () => {
 		);
 		const started = performance.now();
 		const arrived: number[] = [];
-		for await (const _state of client().queryIncremental(ProfileQuery, {
+		for await (const _state of client().query(ProfileQuery, {
 			id: 'u_1',
 		}))
 			arrived.push(performance.now() - started);
@@ -133,12 +133,16 @@ describe('a query handler with incremental delivery', () => {
 
 	test('answers one JSON body without an executor', async () => {
 		server.use(defaults.mockUserProfileQuery(answer, { incremental: {} }));
-		expect(await states(client())).toEqual([{ data: DATA, hasNext: false }]);
+		expect(await states(client())).toEqual([
+			{ data: DATA, dataState: 'complete' },
+		]);
 	});
 
 	test('answers one JSON body without the incremental option', async () => {
 		server.use(defaults.mockUserProfileQuery(answer));
-		expect(await states(client())).toEqual([{ data: DATA, hasNext: false }]);
+		expect(await states(client())).toEqual([
+			{ data: DATA, dataState: 'complete' },
+		]);
 	});
 
 	test('answers JSON when the request does not accept multipart/mixed', async () => {
@@ -206,7 +210,9 @@ describe('a query handler with incremental delivery', () => {
 				incremental: { execute: () => ({ data: DATA }) },
 			}),
 		);
-		expect(await states(client())).toEqual([{ data: DATA, hasNext: false }]);
+		expect(await states(client())).toEqual([
+			{ data: DATA, dataState: 'complete' },
+		]);
 	});
 
 	test('still refuses invalid variables before anything is split', async () => {
@@ -427,10 +433,7 @@ describe.if(hasGraphql17)('incrementalExecutorOf on graphql 17', () => {
 			),
 		);
 		const seen: unknown[] = [];
-		for await (const { data } of client().queryIncremental(
-			doc,
-			undefined as never,
-		))
+		for await (const { data } of client().query(doc, undefined as never))
 			seen.push(data);
 		expect(seen.length).toBeGreaterThan(1);
 		expect(seen.at(-1)).toEqual({ who: { id: 'u_1', name: 'Ada' } });
@@ -451,10 +454,7 @@ describe.if(hasGraphql17)('incrementalExecutorOf on graphql 17', () => {
 			),
 		);
 		const seen: unknown[] = [];
-		for await (const { data } of client().queryIncremental(
-			doc,
-			undefined as never,
-		))
+		for await (const { data } of client().query(doc, undefined as never))
 			seen.push(data);
 		expect(seen.length).toBeGreaterThan(1);
 		expect(seen.at(-1)).toEqual({ users });

@@ -15,19 +15,36 @@ interface Common {
 }
 
 /**
- * The result of an operation with `@defer` or `@stream`, as it stands after
- * a part arrived: the parts merged into one `data`. `hasNext` is `true`
- * while more parts are coming and `false` on the last state, where `data`
- * is the whole result.
- *
- * `data` is typed as the document's result, as the client preset types a
- * document with `@defer` (its deferred fields optional until they arrive).
- * For a document typed by hand, wrap it: `IncrementalResult<DeepPartial<T>>`.
+ * The result of a query with `@defer` or `@stream`, as it stands after a
+ * part arrived: the parts merged into one `data`, as Apollo Client's
+ * `dataState` says it. `'streaming'` while more parts are coming, `data`
+ * being `DeepPartial<TResult>`; `'complete'` on the last state, where `data`
+ * is the whole `TResult`. A query without either directive yields one
+ * `'complete'` state.
  */
-export interface IncrementalResult<TResult> extends Common {
-	readonly data: TResult;
-	readonly hasNext: boolean;
+export type IncrementalResult<TResult> =
+	| StreamingResult<TResult>
+	| CompleteResult<TResult>;
+
+/** A state with more parts to come. */
+export interface StreamingResult<TResult> extends Common {
+	readonly data: DeepPartial<TResult>;
+	readonly dataState: 'streaming';
 }
+
+/** The last state: the whole result. */
+export interface CompleteResult<TResult> extends Common {
+	readonly data: TResult;
+	readonly dataState: 'complete';
+}
+
+/**
+ * What `client.query` returns: awaited, the final result (any GraphQL error
+ * throws); iterated with `for await`, each merged state as its parts arrive.
+ * The request is sent once, whichever way it is consumed.
+ */
+export type QueryCall<TResult> = Promise<TResult> &
+	AsyncIterable<IncrementalResult<TResult>>;
 
 /** An untyped state, as the merge and the stream produce it. */
 export interface Snapshot extends Common {

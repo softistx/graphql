@@ -454,7 +454,7 @@ describe('useQuery refetch called by an effect', () => {
 			useLayoutEffect(() => {
 				if (caller === 'own layout effect') call(refetch);
 			}, []);
-			seen.title = data?.book.title;
+			seen.title = data?.book?.title;
 			return caller === 'own layout effect'
 				? null
 				: createElement(Child, { refetch });

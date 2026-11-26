@@ -38,10 +38,18 @@ Candidates, not commitments.
 
 In the next minor.
 
+- **One API for `@defer` and `@stream`, as Apollo Client's.** `client.query`
+  returns a value that is both a promise (the whole result) and an async
+  iterable of the merged states `{ data, errors, dataState }`, over one
+  request however it is read; `dataState` (`'streaming'` with a `DeepPartial`
+  `data`, then `'complete'`) replaces `hasNext`. `useQuery` stays `loading`
+  until the result is complete and returns `dataState` (`'empty'`,
+  `'streaming'`, `'complete'`), a union typed on it. `queryIncremental` is
+  removed, a breaking change (#185).
 - **`@defer` and `@stream`.** A query with either is sent asking for
   `multipart/mixed` and its parts merged, in the 2022 and graphql-js 17
-  formats. `query` resolves with the final result, `queryIncremental` yields
-  each state, `useQuery` renders per part and returns `hasNext`; the cache is
+  formats. `query` resolves with the final result and yields each state
+  (see the entry above), `useQuery` renders per part; the cache is
   written per part (a `@stream` list only once whole), identical queries share
   one stream, and an incremental operation is never batched (#168).
 - **`onResponse`: read a call's response headers.** `query`, `mutate` and
