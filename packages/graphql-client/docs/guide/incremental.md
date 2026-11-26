@@ -197,7 +197,8 @@ function Profile() {
 An error in a later part sets `error` beside the data received so far, and
 `loading` ends. A `refetch` with the same variables keeps the previous whole
 result on screen (`dataState: 'complete'`, `loading: true`) until the new one
-is whole, without showing its parts; new variables start again at `'empty'`.
+is whole, without showing its parts, and writes the cache once, with the whole
+new result; new variables start again at `'empty'`.
 
 ## Migrating from `queryIncremental`
 

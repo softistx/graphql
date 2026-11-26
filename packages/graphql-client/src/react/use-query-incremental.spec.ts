@@ -333,8 +333,8 @@ describe('useQuery with @defer', () => {
 		const wrapper = ({ children }: { children: React.ReactNode }) =>
 			createElement(StrictMode, null, inner({ children }));
 		const { result } = renderHook(() => useQuery(UserQuery), { wrapper });
-		await waitFor(() => expect(api.writers.length).toBeGreaterThanOrEqual(1));
-		const last = () => api.writers.at(-1);
+		await waitFor(() => expect(api.writers).toHaveLength(1));
+		const last = () => api.writers[0];
 		await feed(last() as never, open + part(first));
 		await waitFor(() => expect(result.current.dataState).toBe('streaming'));
 		await feed(last() as never, part(second) + end, true);
