@@ -210,9 +210,11 @@ A query with `@defer` or `@stream` is sent asking for `multipart/mixed`;
 `client.query` returns one value that is both a promise and an async
 iterable, as in Apollo Client. Awaited, it resolves with the whole merged
 result. Iterated, it yields each state as a part arrives
-(`IncrementalResult`: `data`, `errors` and `dataState`, `'streaming'` with a
-`data` typed as the document in both, `'complete'` on the last state).
-The request is sent once, whichever way you read it. `useQuery` renders per
+(`IncrementalResult`: `data`, `errors` and `dataState`, `data` typed as the
+document in both, `'streaming'` until the last state, which is `'complete'`).
+The request is sent once, whichever way you read it. A `break` out of the loop
+closes the request unless the call is also awaited, and a `signal` always
+aborts it. `useQuery` renders per
 part, stays `loading` until the last one and returns `dataState`.
 
 ```ts
@@ -236,8 +238,8 @@ const { me } = await client.query(ProfileQuery);
 // Or each state as its part arrives.
 for await (const state of client.query(ProfileQuery)) {
   if (state.dataState === 'streaming') {
-    // state.data is partial: me.posts is missing until its part arrives
-    console.log(state.data.me?.id);
+    // data is typed whole, but me.posts may be missing at run time until its part arrives
+    console.log(state.data.me.id);
   } else {
     console.log(state.data.me.posts.length);
   }

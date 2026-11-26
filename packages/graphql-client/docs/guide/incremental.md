@@ -74,15 +74,23 @@ consumed: the promise and every iterator share it.
 
 ```ts
 const call = client.query(ProfileQuery);
-const [data, states] = await Promise.all([call, Array.fromAsync(call)]);
+const states: unknown[] = [];
+const [data] = await Promise.all([
+  call,
+  (async () => {
+    for await (const state of call) states.push(state);
+  })(),
+]);
 // one request; states.at(-1)?.data equals data
 ```
 
 An iterator that starts late begins at the newest state and gets every one
 after it (a state holds the result so far, so nothing is lost); one opened
-after the end yields the complete state. Leaving the loop (`break`, a
-`signal`) closes the request, unless the call is also awaited, which keeps it
-going to the last part.
+after the end yields the complete state. A `break` closes the
+request unless the call is also awaited, which keeps it going to the last part
+(an await started after a `break` rejects with `AbortError`). A `signal`
+always aborts the request, and both the awaited and the iterated consumer
+reject with `AbortError`.
 
 - **Errors are in the states, not thrown.** A GraphQL error in any part
   accumulates in `errors`; the request's own failures (HTTP status, network,
@@ -90,7 +98,9 @@ going to the last part.
 - **Awaited, `query` throws what the stream collected**: when the last state
   holds errors, the promise rejects with an `ApiError` (`httpStatus` 200)
   whose `data` is the merged result so far.
-- **`break` or an abort stops the reading** and cancels the response body. A
+- **`break` or an abort stops the reading** and cancels the response body
+  (a `break` only when the call is not also awaited; a `signal` always, both
+  consumers rejecting with `AbortError`). A
   `signal` already aborted rejects before anything is sent.
 - A document without `@defer` or `@stream` works too: it goes through the
   regular path (its normal `Accept`, batching, deduplication and cache) and

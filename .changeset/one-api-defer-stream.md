@@ -11,5 +11,7 @@ Migration:
 - `client.queryIncremental(q)` becomes `client.query(q)`, iterated with `for await`.
 - `state.hasNext` becomes `state.dataState !== 'complete'` (`'streaming'` or `'complete'`).
 - `state.data` is typed `T` in both states, as in Apollo Client 4: while `'streaming'` a deferred field may be missing at run time. `DeepPartial` stays exported as an opt-in helper for a hand-typed document.
+- Leaving the loop: a `break` closes the request unless the call is also awaited; a `signal` always aborts it, and both consumers reject with `AbortError`.
+- `execute` on a query returns a plain `Promise`, not the iterable `QueryCall` of `query`.
 - A plain `client.query` that fails and is never awaited no longer raises an `unhandledRejection`.
 - `useQuery(...).hasNext` becomes `useQuery(...).dataState`; `loading` now stays `true` until the last part, where it used to turn `false` on the first.

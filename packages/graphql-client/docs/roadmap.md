@@ -45,7 +45,7 @@ In the next minor.
   `'complete'`; `data` is typed `T` in both, as Apollo Client 4 does) replaces `hasNext`. `useQuery` stays `loading`
   until the result is complete and returns `dataState` (`'empty'`,
   `'streaming'`, `'complete'`), a union typed on it. `queryIncremental` is
-  removed, a breaking change (#185).
+  removed, a breaking change (#185, #186).
 - **`@defer` and `@stream`.** A query with either is sent asking for
   `multipart/mixed` and its parts merged, in the 2022 and graphql-js 17
   formats. `query` resolves with the final result and yields each state

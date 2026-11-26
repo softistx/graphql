@@ -371,7 +371,7 @@ parts as they come.
 
 **When:** a query with `@defer` or `@stream` rejects with
 `ApiUnavailableError('unreachable')` after some parts arrived.
-**Why:** the connection ended before the part saying `hasNext: false` (the last) (a
+**Why:** the connection ended before the last part (`hasNext: false` on the wire) (a
 proxy closed the idle stream, the server stopped). A stream is not resumed.
 A `timeout` that elapsed is another error: see [`The API did not answer in
 time`](#the-api-did-not-answer-in-time), whose `timeout` covers the whole
