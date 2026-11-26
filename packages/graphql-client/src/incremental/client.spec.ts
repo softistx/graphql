@@ -330,6 +330,23 @@ describe('abort', () => {
 		).rejects.toThrow('before');
 		expect(api.sent).toHaveLength(0);
 	});
+
+	test('an iterated query rejects with the reason of an already aborted signal', async () => {
+		const api = server(() => whole(first, second));
+		const controller = new AbortController();
+		const reason = new Error('before');
+		controller.abort(reason);
+		const call = clientOf(api).query(UserQuery, undefined as never, {
+			signal: controller.signal,
+		});
+		const error = await drain(call).then(
+			() => undefined,
+			(e: unknown) => e,
+		);
+		expect(error).toBe(reason);
+		expect(api.sent).toHaveLength(0);
+		await expect(call).rejects.toBe(reason);
+	});
 });
 
 describe('batching', () => {
