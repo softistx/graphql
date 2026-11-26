@@ -3,7 +3,8 @@ import { type GraphQLDocument, operationOf } from '../document';
 import { ApiError, type ApiErrorEntry } from '../errors';
 import type { FetchPolicy } from '../fetch-policy';
 import { isIncremental } from '../incremental/detect';
-import type { GraphQLClient } from '../options';
+import type { GraphQLClient, QueryOptions } from '../options';
+import { writeToCache } from '../report';
 
 /** What one `useQuery` asks for: a new one whenever any of it changes by value. */
 export interface QueryRequest {
@@ -129,19 +130,29 @@ function queryOnce(
 	quiet = false,
 ): Promise<unknown> {
 	const { client, document, variables, headers } = request;
-	const options = {
+	const incremental = isIncrementalDocument(document);
+	// A quiet read shows the whole result it replaces until the new one is
+	// whole, so its parts are not written to the cache either (the watcher
+	// would show new fields beside old deferred ones): the last state is.
+	const holdWrites =
+		quiet &&
+		incremental &&
+		client.cache !== undefined &&
+		fetchPolicy !== 'no-cache';
+	const policy = holdWrites ? ('no-cache' as const) : fetchPolicy;
+	const options: QueryOptions = {
 		signal,
 		...(headers !== undefined && { headers }),
-		...(fetchPolicy !== undefined && { fetchPolicy }),
+		...(policy !== undefined && { fetchPolicy: policy }),
 	};
-	if (!isIncrementalDocument(document))
-		return client.query(document, variables as never, options);
+	if (!incremental) return client.query(document, variables as never, options);
 	return showStates(
 		request,
 		signal,
 		setState,
 		() => client.query(document, variables as never, options),
 		quiet,
+		holdWrites,
 	);
 }
 
@@ -159,7 +170,7 @@ function isIncrementalDocument(document: QueryRequest['document']): boolean {
  * and the request loading until the last; resolves with the last state's
  * data, rejects with the `ApiError` of the errors received, as `query`
  * would. A `quiet` read (a refetch over a whole result) shows only the last
- * state.
+ * state; with `writeLast`, that state is what the cache is written with.
  */
 async function showStates(
 	request: QueryRequest,
@@ -171,6 +182,7 @@ async function showStates(
 		dataState: 'streaming' | 'complete';
 	}>,
 	quiet: boolean,
+	writeLast = false,
 ): Promise<unknown> {
 	let last: { data: unknown; errors: readonly ApiErrorEntry[] } | undefined;
 	for await (const state of states()) {
@@ -192,6 +204,19 @@ async function showStates(
 	}
 	if (last && last.errors.length > 0)
 		throw new ApiError(last.errors, last.data, 200);
+	if (
+		writeLast &&
+		last &&
+		!signal.aborted &&
+		!request.disposed &&
+		request.client.cache
+	)
+		writeToCache(
+			request.client.cache,
+			request.document,
+			request.variables,
+			last.data,
+		);
 	return last?.data;
 }
 

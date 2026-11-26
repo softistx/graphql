@@ -235,6 +235,9 @@ document's types carry its result and variables, not whether it is a query, so `
 accepted; a query through `execute` gets the client's `retry` and the default
 fetch policy. Call `query` when you need them.
 
+On a query, `execute` returns a plain `Promise`, not the `QueryCall` of `query`: to iterate
+@defer or @stream states, call `query`.
+
 A subscription document rejects with a `TypeError`, `execute() was given a
 subscription: use subscribe()`, before anything is sent. Like `query` and
 `mutate`, `execute` never throws: every refusal is a rejected promise.

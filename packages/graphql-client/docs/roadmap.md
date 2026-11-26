@@ -41,8 +41,8 @@ In the next minor.
 - **One API for `@defer` and `@stream`, as Apollo Client's.** `client.query`
   returns a value that is both a promise (the whole result) and an async
   iterable of the merged states `{ data, errors, dataState }`, over one
-  request however it is read; `dataState` (`'streaming'` with a `DeepPartial`
-  `data`, then `'complete'`) replaces `hasNext`. `useQuery` stays `loading`
+  request however it is read; `dataState` (`'streaming'`, then
+  `'complete'`; `data` is typed `T` in both, as Apollo Client 4 does) replaces `hasNext`. `useQuery` stays `loading`
   until the result is complete and returns `dataState` (`'empty'`,
   `'streaming'`, `'complete'`), a union typed on it. `queryIncremental` is
   removed, a breaking change (#185).

@@ -9,6 +9,7 @@ export {
 	type MutationState,
 	useMutation,
 } from './use-mutation';
+export type { DataState } from './query-run';
 export { type QueryResult, type UseQueryOptions, useQuery } from './use-query';
 export {
 	type SubscriptionState,

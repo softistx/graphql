@@ -7,7 +7,6 @@ import {
 } from 'react';
 import type { GraphQLDocument } from '../document';
 import type { FetchPolicy } from '../fetch-policy';
-import type { DeepPartial } from '../incremental/result';
 import type { VariablesArgs } from '../options';
 import { useClient } from './context';
 import {
@@ -56,8 +55,9 @@ interface QueryResultBase<TResult> {
 /**
  * The result of `useQuery`, a union on `dataState`, as Apollo Client's:
  * `'empty'` (nothing yet, or skipped, or failed), `'streaming'` (the first
- * part of an `@defer` or `@stream` result arrived: `data` is
- * `DeepPartial<TResult>` and renders again as each part arrives) and
+ * part of an `@defer` or `@stream` result arrived: `data` renders again
+ * as each part arrives, typed `TResult` as the client preset's types make a
+ * deferred field optional) and
  * `'complete'` (`data` is the whole result: with a cache, as the cache holds
  * it now; else the last answer).
  *
@@ -66,10 +66,7 @@ interface QueryResultBase<TResult> {
 export type QueryResult<TResult> = QueryResultBase<TResult> &
 	(
 		| { readonly dataState: 'empty'; readonly data: undefined }
-		| {
-				readonly dataState: 'streaming';
-				readonly data: DeepPartial<TResult>;
-		  }
+		| { readonly dataState: 'streaming'; readonly data: TResult }
 		| { readonly dataState: 'complete'; readonly data: TResult }
 	);
 
@@ -132,13 +129,16 @@ export function useQuery<TResult, TVariables>(
 		data,
 		error: shown.error,
 		loading: shown.loading,
-		// A result held with no data is `empty`; a cached one is whole.
+		// A result held with no data is `empty`; a cached one is whole unless a
+		// part of a newer one is shown.
 		dataState:
 			data === undefined
 				? 'empty'
-				: cached !== undefined && answered
-					? 'complete'
-					: shown.dataState,
+				: shown.dataState === 'streaming'
+					? 'streaming'
+					: cached !== undefined
+						? 'complete'
+						: shown.dataState,
 		refetch,
 	} as QueryResult<TResult>;
 }

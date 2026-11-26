@@ -211,7 +211,7 @@ A query with `@defer` or `@stream` is sent asking for `multipart/mixed`;
 iterable, as in Apollo Client. Awaited, it resolves with the whole merged
 result. Iterated, it yields each state as a part arrives
 (`IncrementalResult`: `data`, `errors` and `dataState`, `'streaming'` with a
-`DeepPartial` `data` until the last state, `'complete'` with the whole `data`).
+`data` typed as the document in both, `'complete'` on the last state).
 The request is sent once, whichever way you read it. `useQuery` renders per
 part, stays `loading` until the last one and returns `dataState`.
 

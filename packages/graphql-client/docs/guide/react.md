@@ -66,7 +66,7 @@ function Book({ id }: { id: string }) {
 
 The result holds `data`, `error`, `loading`, `refetch` and `dataState`:
 `'empty'` (no data yet), `'streaming'` (the first part of an `@defer` or
-`@stream` query arrived: `data` is `DeepPartial`, and `loading` stays `true`
+`@stream` query arrived: `data` is typed as the document, deferred fields may be missing, and `loading` stays `true`
 until the last part) or `'complete'` (`data` is the whole result; every other
 query goes `'empty'` then `'complete'`). The type is a union on `dataState`:
 test it to narrow `data`. A `refetch` keeps the previous whole result

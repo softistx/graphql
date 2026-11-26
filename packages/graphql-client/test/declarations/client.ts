@@ -17,6 +17,7 @@ import {
 	CacheMissError,
 	type CallOptions,
 	createGraphQLClient,
+	type CompleteResult,
 	type DeepPartial,
 	type EntityRef,
 	type FetchPolicy,
@@ -34,6 +35,7 @@ import {
 	type PersistedQueries,
 	type PossibleTypes,
 	type QueryCall,
+	type StreamingResult,
 	type QueryOptions,
 	type QueryRetry,
 	type SubscribeOptions,
@@ -289,13 +291,8 @@ export const progressiveData = async <TResult>(
 ): Promise<TResult | undefined> => {
 	let last: TResult | undefined;
 	for await (const state of client.query(document)) {
-		if (state.dataState === 'streaming') {
-			const partial: DeepPartial<TResult> = state.data;
-			void partial;
-		} else {
-			const data: TResult = state.data;
-			last = data;
-		}
+		const data: TResult = state.data;
+		if (state.dataState === 'complete') last = data;
 		const settled: 'streaming' | 'complete' = state.dataState;
 		void settled;
 	}
@@ -316,7 +313,7 @@ export const bothWays = async <TResult>(
 	]);
 	return { data: data satisfies TResult, states };
 };
-// A hand-typed document wraps its result in `DeepPartial` itself.
+// `DeepPartial` is an opt-in helper: a hand-typed document wraps its result in it.
 export const handTyped = (
 	states: AsyncIterable<IncrementalResult<ProgressiveBook>>,
 ) => states;
@@ -329,16 +326,18 @@ export const noHasNext = async (client: GraphQLClient) => {
 		state.hasNext;
 	}
 };
-// While streaming, `data` is `DeepPartial`: narrowing on `dataState` is
-// what makes it the whole result.
-export const needsNarrowing = async (client: GraphQLClient) => {
+// `data` is typed `T` in both states; narrowing on `dataState` picks the
+// variant.
+export const narrowing = async (client: GraphQLClient) => {
 	for await (const state of client.query(Viewer)) {
-		// @ts-expect-error `data` is partial until `dataState` is 'complete'
 		const id: string = state.data.viewer.id;
 		void id;
-		if (state.dataState === 'complete') {
-			const whole: string = state.data.viewer.id;
-			void whole;
+		if (state.dataState === 'streaming') {
+			const streaming: StreamingResult<{ viewer: { id: string } }> = state;
+			void streaming;
+		} else {
+			const complete: CompleteResult<{ viewer: { id: string } }> = state;
+			void complete;
 		}
 	}
 };

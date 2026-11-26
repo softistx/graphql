@@ -380,6 +380,19 @@ describe('useQuery with a cache', () => {
 		},
 	);
 
+	test('network-only with a warm cache is complete while it loads and after', async () => {
+		const { client } = setup({ cache: true });
+		client.cache?.write(BookQuery, { id: '1' }, { book: book('Cached') });
+		const { result } = renderHook(
+			() => useQuery(BookQuery, { id: '1' }, { fetchPolicy: 'network-only' }),
+			{ wrapper: withClient(client) },
+		);
+		expect(result.current).toMatchObject({ loading: true });
+		expect(result.current.dataState).toBe('complete');
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(result.current.dataState).toBe('complete');
+	});
+
 	test('an evicted entity falls back to the network’s last answer', async () => {
 		const { api, client } = setup({ cache: true });
 		const { result } = renderHook(() => useQuery(BookQuery, { id: '1' }), {
@@ -454,7 +467,7 @@ describe('useQuery refetch called by an effect', () => {
 			useLayoutEffect(() => {
 				if (caller === 'own layout effect') call(refetch);
 			}, []);
-			seen.title = data?.book?.title;
+			seen.title = data?.book.title;
 			return caller === 'own layout effect'
 				? null
 				: createElement(Child, { refetch });

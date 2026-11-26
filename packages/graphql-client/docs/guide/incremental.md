@@ -39,22 +39,25 @@ to defer) is read as any query's answer.
 
 Iterating `client.query` (`for await`) yields the states the parts make:
 `{ data, errors, dataState }`. `dataState` is `'streaming'` while more parts
-are coming, with `data` typed `DeepPartial<T>`, and `'complete'` on the last
-state, where `data` is the whole `T`. The type is a union on `dataState`:
-test it to narrow `data`.
+are coming, and `'complete'` on the last state. `data` is typed `T` in both, as
+in Apollo Client 4: while streaming, a deferred or streamed field may still be
+missing at run time, so read it defensively. The type is a union on
+`dataState`.
 
 ```ts
 for await (const state of client.query(ProfileQuery)) {
   if (state.dataState === 'streaming') {
-    // state.data.me?.posts is missing until its part arrives
-    console.log(state.data.me?.posts?.length ?? 'loading');
+    // state.data.me.posts may be missing until its part arrives
+    console.log(state.data.me.posts?.length ?? 'loading');
   } else {
     console.log(state.data.me.posts.length);
   }
 }
 ```
 
-`DeepPartial` and the state types are exported:
+The state types are exported, and `DeepPartial` stays as an opt-in helper for a
+hand-typed document that wants its streaming `data` typed as partial
+(`DeepPartial<Profile>`):
 
 ```ts
 import type {
@@ -154,7 +157,7 @@ names an unknown `pending` id with `invalid-response`.
 
 - `'empty'`: no data yet (loading, skipped, or the request failed before any
   part);
-- `'streaming'`: the first part arrived, `data` is `DeepPartial<T>`;
+- `'streaming'`: the first part arrived, `data` is typed `T`, deferred fields may be missing;
 - `'complete'`: the last part arrived, `data` is the whole `T`.
 
 `loading` stays `true` until the result is complete, so a screen that shows
@@ -167,12 +170,12 @@ import { useQuery } from '@softistx/graphql-client/react';
 function Profile() {
   const result = useQuery(ProfileQuery);
   if (result.dataState === 'empty') return <p>Loading…</p>;
-  const { data } = result; // DeepPartial while streaming, whole when complete
+  const { data } = result; // deferred fields may be missing while streaming
   return (
     <>
-      <h1>{data.me?.id}</h1>
+      <h1>{data.me.id}</h1>
       <p>
-        {data.me?.posts
+        {data.me.posts
           ? `${data.me.posts.length} posts`
           : result.loading && 'Loading posts…'}
       </p>
@@ -192,6 +195,6 @@ is whole, without showing its parts; new variables start again at `'empty'`.
 | --- | --- |
 | `client.queryIncremental(q)` | `client.query(q)`, iterated with `for await` |
 | `state.hasNext` | `state.dataState !== 'complete'` (`'streaming'` / `'complete'`) |
-| `IncrementalResult<T>` with `data: T` | a union: `data` is `DeepPartial<T>` while `'streaming'`, `T` when `'complete'` |
+| `IncrementalResult<T>` with `data: T` | a union on `dataState`; `data` is `T` in both (deferred fields may be missing while `'streaming'`) |
 | `useQuery(...).hasNext` | `useQuery(...).dataState`, `'empty'`, `'streaming'` or `'complete'` |
 | `loading` false from the first part | `loading` true until the last part |

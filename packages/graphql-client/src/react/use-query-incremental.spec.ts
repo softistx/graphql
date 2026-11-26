@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react/pure';
 import { parse } from 'graphql';
+import { createElement, StrictMode } from 'react';
 import { useDom } from '../../test/dom';
 import { flush, url, withClient } from '../../test/react';
 import { normalizedCache } from '../cache/normalized-cache';
@@ -185,7 +186,7 @@ describe('useQuery with @defer', () => {
 			loading: true,
 		});
 		await feed(api.writers[0], part(second) + end, true);
-		await waitFor(() => expect(result.current.data?.user?.name).toBe('Ada'));
+		await waitFor(() => expect(result.current.data?.user.name).toBe('Ada'));
 		expect(result.current).toMatchObject({
 			dataState: 'complete',
 			loading: false,
@@ -200,7 +201,7 @@ describe('useQuery with @defer', () => {
 		});
 		await waitFor(() => expect(api.writers).toHaveLength(1));
 		await feed(api.writers[0], open + part(first) + part(second) + end, true);
-		await waitFor(() => expect(result.current.data?.user?.name).toBe('Ada'));
+		await waitFor(() => expect(result.current.data?.user.name).toBe('Ada'));
 		let refetched!: Promise<unknown>;
 		act(() => {
 			refetched = result.current.refetch();
@@ -220,7 +221,7 @@ describe('useQuery with @defer', () => {
 		await act(async () => {
 			await refetched;
 		});
-		await waitFor(() => expect(result.current.data?.user?.name).toBe('Grace'));
+		await waitFor(() => expect(result.current.data?.user.name).toBe('Grace'));
 		expect(result.current.dataState).toBe('complete');
 		expect(result.current.loading).toBe(false);
 	});
@@ -267,6 +268,80 @@ describe('useQuery with @defer', () => {
 			dataState: 'complete',
 			loading: false,
 			data: { user: { id: '1', name: 'Grace' } },
+		});
+	});
+
+	test('a refetch with a cache holds the new parts back from the cache too', async () => {
+		const Aged = parse(
+			'query Aged { user { id age ... @defer { name } } }',
+		) as TypedDocumentNode<
+			{ user: { id: string; age: number; name?: string } },
+			Record<string, never>
+		>;
+		const aged = (age: number) => ({
+			data: { user: { __typename: 'User', id: '1', age } },
+			pending: [{ id: '0', path: ['user'] }],
+			hasNext: true,
+		});
+		const api = streaming();
+		const client = createGraphQLClient({
+			url,
+			fetch: api.fetch,
+			cache: normalizedCache(),
+		});
+		const { result } = renderHook(() => useQuery(Aged), {
+			wrapper: withClient(client),
+		});
+		await waitFor(() => expect(api.writers).toHaveLength(1));
+		await feed(api.writers[0], open + part(aged(1)) + part(second) + end, true);
+		await waitFor(() => expect(result.current.dataState).toBe('complete'));
+		let refetched!: Promise<unknown>;
+		act(() => {
+			refetched = result.current.refetch();
+		});
+		await waitFor(() => expect(api.writers).toHaveLength(2));
+		await feed(api.writers[1], open + part(aged(2)));
+		// No new field beside an old deferred one, on screen or in the cache.
+		expect(result.current.data?.user).toMatchObject({ age: 1, name: 'Ada' });
+		expect(client.cache?.read(Aged, {})?.user).toMatchObject({
+			age: 1,
+			name: 'Ada',
+		});
+		await feed(
+			api.writers[1],
+			part({
+				incremental: [{ id: '0', data: { name: 'Grace' } }],
+				completed: [{ id: '0' }],
+				hasNext: false,
+			}) + end,
+			true,
+		);
+		await act(async () => {
+			await refetched;
+		});
+		expect(result.current.data?.user).toMatchObject({ age: 2, name: 'Grace' });
+		expect(client.cache?.read(Aged, {})?.user).toMatchObject({
+			age: 2,
+			name: 'Grace',
+		});
+	});
+
+	test('in StrictMode the first request is aborted and the second streams then completes', async () => {
+		const api = streaming();
+		const client = createGraphQLClient({ url, fetch: api.fetch });
+		const inner = withClient(client);
+		const wrapper = ({ children }: { children: React.ReactNode }) =>
+			createElement(StrictMode, null, inner({ children }));
+		const { result } = renderHook(() => useQuery(UserQuery), { wrapper });
+		await waitFor(() => expect(api.writers.length).toBeGreaterThanOrEqual(1));
+		const last = () => api.writers.at(-1);
+		await feed(last() as never, open + part(first));
+		await waitFor(() => expect(result.current.dataState).toBe('streaming'));
+		await feed(last() as never, part(second) + end, true);
+		await waitFor(() => expect(result.current.dataState).toBe('complete'));
+		expect(result.current).toMatchObject({
+			loading: false,
+			data: { user: { id: '1', name: 'Ada' } },
 		});
 	});
 

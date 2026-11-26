@@ -147,12 +147,13 @@ export interface GraphQLClient<
 	 * Runs a query. Awaited, it resolves with its `data`; any GraphQL error
 	 * throws. Iterated (`for await`), it yields each state as the parts of a
 	 * `@defer` or `@stream` arrive, merged into one `data`: `dataState` is
-	 * `'streaming'` (`data` is `DeepPartial`) until the last state, which is
+	 * `'streaming'` (`data` may lack deferred fields) until the last state, which is
 	 * `'complete'`. Errors of a part are in the state's `errors`, not thrown;
 	 * a failure of the request (HTTP, network, a first part without data)
 	 * throws. The request is sent once, whichever way it is consumed, and
-	 * leaving the loop early (`break`, `signal`) closes it unless the result
-	 * is also awaited. A document without either directive yields one
+	 * a `break` closes the request unless the call is already
+	 * awaited (an await started after it rejects with `AbortError`), and a
+	 * `signal` always aborts it, both consumers rejecting with `AbortError`. A document without either directive yields one
 	 * `'complete'` state. With a cache, `fetchPolicy` says whether the cache
 	 * answers it.
 	 */

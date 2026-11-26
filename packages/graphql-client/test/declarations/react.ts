@@ -5,6 +5,7 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
 import {
+	type DataState,
 	GraphQLProvider,
 	type GraphQLProviderProps,
 	type MutateFunction,
@@ -121,11 +122,11 @@ export function useRefusals() {
 	useFragment(BookCard, 'Book:1')?.pages;
 }
 
-// `useQuery` is a union on `dataState`: `data` is `DeepPartial` while
-// `'streaming'`, whole when `'complete'`, absent when `'empty'`.
+// `useQuery` is a union on `dataState`: `data` is typed as the document
+// while `'streaming'` and `'complete'`, absent when `'empty'`.
 export function useStreamingBook(id: string) {
 	const { data, dataState, loading, refetch } = useQuery(BookQuery, { id });
-	const state: 'empty' | 'streaming' | 'complete' = dataState;
+	const state: DataState = dataState;
 	const result = useQuery(BookQuery, { id });
 	if (result.dataState === 'empty') {
 		const none: undefined = result.data;
@@ -133,9 +134,6 @@ export function useStreamingBook(id: string) {
 	} else if (result.dataState === 'streaming') {
 		const title: string | undefined = result.data.book?.title;
 		void title;
-		// @ts-expect-error a streaming `data` may lack any field
-		const whole: { book: { title: string } } = result.data;
-		void whole;
 	} else {
 		const title: string | undefined = result.data.book?.title;
 		void title;

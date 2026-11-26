@@ -57,7 +57,7 @@ describe('a server render', () => {
 		const html = render(client, () => {
 			const { data, loading } = useQuery(BookQuery, { id: '1' });
 			const card = useFragment(BookCard, 'Book:1');
-			return `${data?.book?.title} ${loading} ${card?.title}`;
+			return `${data?.book.title} ${loading} ${card?.title}`;
 		});
 		expect(html).toBe('undefined true undefined');
 		expect(requests()).toBe(0);

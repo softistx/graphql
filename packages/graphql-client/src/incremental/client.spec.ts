@@ -992,3 +992,103 @@ describe('one call, awaited and iterated', () => {
 		expect(api.sent).toHaveLength(0);
 	});
 });
+
+describe('one call, leaving it and failing', () => {
+	const unhandled = async (run: () => void | Promise<void>) => {
+		const fired: unknown[] = [];
+		const onUnhandled = (reason: unknown) => fired.push(reason);
+		process.on('unhandledRejection', onUnhandled);
+		try {
+			await run();
+			await Bun.sleep(30);
+		} finally {
+			process.off('unhandledRejection', onUnhandled);
+		}
+		return fired;
+	};
+	const failing = () => server(() => new Response('down', { status: 503 }));
+
+	test('an await started after a break rejects with an AbortError', async () => {
+		const live = stream();
+		const api = server(() => live.response);
+		live.write(open + part(first));
+		const call = clientOf(api).query(UserQuery);
+		for await (const _ of call) break;
+		expect(api.sent[0]?.signal.aborted).toBe(true);
+		await expect(call).rejects.toMatchObject({ name: 'AbortError' });
+	});
+
+	test('a break while the call is awaited keeps the request for the promise', async () => {
+		const live = stream();
+		const api = server(() => live.response);
+		live.write(open + part(first));
+		const call = clientOf(api).query(UserQuery);
+		const data = call.then((value) => value);
+		for await (const _ of call) break;
+		expect(api.sent[0]?.signal.aborted).toBe(false);
+		live.write(part(second) + end);
+		live.close();
+		expect(await data).toEqual({
+			user: { __typename: 'User', id: '1', name: 'Ada' },
+		});
+	});
+
+	test('a signal aborts the request for the promise and the iterator alike', async () => {
+		const controller = new AbortController();
+		const live = stream(controller.signal);
+		const api = server(() => live.response);
+		live.write(open + part(first));
+		const call = clientOf(api).query(UserQuery, undefined as never, {
+			signal: controller.signal,
+		});
+		const awaited = call.then(
+			() => undefined,
+			(e: unknown) => e,
+		);
+		const iterated = drain(call).then(
+			() => undefined,
+			(e: unknown) => e,
+		);
+		await tick();
+		controller.abort();
+		expect(await awaited).toMatchObject({ name: 'AbortError' });
+		expect(await iterated).toMatchObject({ name: 'AbortError' });
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('a plain call that fails and is never consumed raises no unhandledRejection', async () => {
+		const api = failing();
+		expect(
+			await unhandled(() => {
+				clientOf(api).query(PlainQuery);
+			}),
+		).toEqual([]);
+	});
+
+	test('a plain call that fails and is only iterated raises none', async () => {
+		const api = failing();
+		expect(
+			await unhandled(async () => {
+				await drain(clientOf(api).query(PlainQuery)).catch(() => {});
+			}),
+		).toEqual([]);
+	});
+
+	test('an incremental call that fails and is never consumed raises none', async () => {
+		const api = failing();
+		expect(
+			await unhandled(() => {
+				clientOf(api).query(UserQuery);
+			}),
+		).toEqual([]);
+	});
+
+	test('an incremental call that fails and is only iterated raises none', async () => {
+		const api = failing();
+		expect(
+			await unhandled(async () => {
+				await drain(clientOf(api).query(UserQuery)).catch(() => {});
+			}),
+		).toEqual([]);
+	});
+});
