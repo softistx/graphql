@@ -645,8 +645,8 @@ The handler goes incremental only when all of these hold; otherwise the
 resolver's JSON answer is sent as it is:
 
 1. `incremental.execute` is set;
-2. the request's `Accept` names `multipart/mixed` (`queryIncremental`,
-   `useQuery` and `query` on an incremental document send it);
+2. the request's `Accept` names `multipart/mixed` (`query`, iterated or awaited, and
+   `useQuery` on an incremental document send it);
 3. the operation selects `@defer` or `@stream`, in itself or in a fragment;
 4. the resolver answered JSON with `data` and no `errors`;
 5. the executor returned parts (an `initialResult`).

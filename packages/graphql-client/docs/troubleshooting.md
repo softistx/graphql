@@ -357,7 +357,7 @@ await client.query(SlowReport, undefined, { timeout: 30_000 });
 ## A `@defer` query that arrives whole, or never streams
 
 **When:** a query with `@defer` or `@stream` resolves only once everything is
-ready, or `useQuery`'s `hasNext` is never `true`.
+ready, or `useQuery`'s `dataState` is never `'streaming'`.
 **Why:** the server answered plain JSON (it does not support incremental
 delivery, or a proxy buffers the response or strips `Accept:
 multipart/mixed`), so there is one part.
@@ -371,12 +371,12 @@ parts as they come.
 
 **When:** a query with `@defer` or `@stream` rejects with
 `ApiUnavailableError('unreachable')` after some parts arrived.
-**Why:** the connection ended before the part saying `hasNext: false` (a
+**Why:** the connection ended before the last part (`hasNext: false` on the wire) (a
 proxy closed the idle stream, the server stopped). A stream is not resumed.
 A `timeout` that elapsed is another error: see [`The API did not answer in
 time`](#the-api-did-not-answer-in-time), whose `timeout` covers the whole
 stream, not the first part.
-**Fix:** raise the idle timeout of the proxy; with `queryIncremental` the
+**Fix:** raise the idle timeout of the proxy; when you iterate `client.query`, the
 states received before the failure are already yours.
 
 ## A `@defer` query that fails with `The API answered with neither data nor errors`

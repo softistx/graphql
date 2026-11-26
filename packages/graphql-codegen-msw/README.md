@@ -229,7 +229,7 @@ mockUserQuery(resolver, { endpoint: 'https://staging.example.com/graphql', once:
 ### `@defer` and `@stream` over `multipart/mixed`
 
 `@softistx/graphql-client` reads `@defer` and `@stream` over `multipart/mixed`
-(`queryIncremental`, `useQuery`'s `hasNext`). A handler answers that way too,
+(`client.query` iterated, `useQuery`'s `dataState`). A handler answers that way too,
 once you give it an executor: `options.incremental.execute` splits the `data`
 your resolver answers into graphql 17's current incremental format (an initial part with
 `pending`, then `incremental` / `completed` parts, `hasNext` on each), sent as

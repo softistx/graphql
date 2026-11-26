@@ -31,7 +31,7 @@ Candidates, not commitments.
 
 - **Incremental delivery** — a query or mutation handler answers `@defer` and
   `@stream` over `multipart/mixed` (graphql 17's incremental format, as
-  `@softistx/graphql-client`'s `queryIncremental` reads it) when given
+  `@softistx/graphql-client`'s iterated `query` reads it) when given
   `incremental: { execute: incrementalExecutorOf(schema), delay }`; JSON stays
   the answer under graphql 16 and for any other request.
 - **Subscription handlers** — `mock<Name>Subscription(execute)` streams a

@@ -309,9 +309,9 @@ falls through to the next handler or is unhandled.
 operation is that subscription, named in the document (or by `operationName`).
 **Fix:** send the header, and name the subscription operation.
 
-### A handler answers JSON to `queryIncremental`
+### A handler answers JSON to an iterated `query`
 
-**When:** the client reads one final state (`hasNext: false`) from a query
+**When:** the client reads one `'complete'` state from a query
 that selects `@defer` or `@stream`, though `incremental` is set.
 **Why:** the handler goes incremental only when `incremental.execute` is set
 and not `undefined`, the request accepts `multipart/mixed`, the operation

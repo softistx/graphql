@@ -1,7 +1,7 @@
 import { Party } from '../share';
 import type { Snapshot } from './result';
 
-type Source = (signal: AbortSignal) => AsyncIterable<Snapshot>;
+export type Source = (signal: AbortSignal) => AsyncIterable<Snapshot>;
 
 /**
  * One incremental operation in flight, read once and followed by every
@@ -10,7 +10,7 @@ type Source = (signal: AbortSignal) => AsyncIterable<Snapshot>;
  * read yet, and the newest, are kept: with `@stream` every state holds the
  * list so far, and keeping them all would grow quadratically.
  */
-class Flight {
+export class Flight {
 	readonly party: Party;
 	readonly #states: Snapshot[] = [];
 	/** The position of `#states[0]` among every state received. */

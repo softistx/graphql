@@ -110,7 +110,7 @@ const clientOf = (
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 
-describe('query', () => {
+describe('awaited', () => {
 	test('resolves with the merged result', async () => {
 		const api = server(() => whole(first, second));
 		expect(await clientOf(api).query(UserQuery)).toEqual({
@@ -226,13 +226,13 @@ describe('query', () => {
 	});
 });
 
-describe('queryIncremental', () => {
+describe('query', () => {
 	test('yields a state per part as it arrives', async () => {
 		const live = stream();
 		const api = server(() => live.response);
 		const states: unknown[] = [];
 		const done = (async () => {
-			for await (const state of clientOf(api).queryIncremental(UserQuery))
+			for await (const state of clientOf(api).query(UserQuery))
 				states.push(state);
 		})();
 		live.write(open + part(first));
@@ -241,7 +241,7 @@ describe('queryIncremental', () => {
 			{
 				data: { user: { __typename: 'User', id: '1' } },
 				errors: [],
-				hasNext: true,
+				dataState: 'streaming',
 			},
 		]);
 		live.write(part(second) + end);
@@ -250,7 +250,7 @@ describe('queryIncremental', () => {
 		expect(states.at(-1)).toEqual({
 			data: { user: { __typename: 'User', id: '1', name: 'Ada' } },
 			errors: [],
-			hasNext: false,
+			dataState: 'complete',
 		});
 		expect(states).toHaveLength(2);
 	});
@@ -263,7 +263,7 @@ describe('queryIncremental', () => {
 			}),
 		);
 		const states = [];
-		for await (const state of clientOf(api).queryIncremental(UserQuery))
+		for await (const state of clientOf(api).query(UserQuery))
 			states.push(state);
 		expect(states.at(-1)?.errors.map((e) => e.message)).toEqual(['late']);
 	});
@@ -271,19 +271,17 @@ describe('queryIncremental', () => {
 	test('a document without @defer gives one state', async () => {
 		const api = server(() => Response.json({ data: { user: { id: '1' } } }));
 		const states = [];
-		for await (const state of clientOf(api).queryIncremental(PlainQuery))
+		for await (const state of clientOf(api).query(PlainQuery))
 			states.push(state);
 		expect(states).toEqual([
-			{ data: { user: { id: '1' } }, errors: [], hasNext: false },
+			{ data: { user: { id: '1' } }, errors: [], dataState: 'complete' },
 		]);
 	});
 
 	test('a failed request throws', async () => {
 		const api = server(() => new Response(null, { status: 503 }));
 		const read = async () => {
-			for await (const _ of clientOf(api, { retry: false }).queryIncremental(
-				UserQuery,
-			));
+			for await (const _ of clientOf(api, { retry: false }).query(UserQuery));
 		};
 		await expect(read()).rejects.toThrow();
 	});
@@ -296,7 +294,7 @@ describe('abort', () => {
 		const api = server(() => live.response);
 		const states: unknown[] = [];
 		const done = (async () => {
-			for await (const state of clientOf(api).queryIncremental(
+			for await (const state of clientOf(api).query(
 				UserQuery,
 				undefined as never,
 				{
@@ -317,7 +315,7 @@ describe('abort', () => {
 		const live = stream();
 		const api = server(() => live.response);
 		live.write(open + part(first));
-		for await (const _ of clientOf(api).queryIncremental(UserQuery)) break;
+		for await (const _ of clientOf(api).query(UserQuery)) break;
 		expect(api.sent[0]?.signal.aborted).toBe(true);
 	});
 
@@ -331,6 +329,23 @@ describe('abort', () => {
 			}),
 		).rejects.toThrow('before');
 		expect(api.sent).toHaveLength(0);
+	});
+
+	test('an iterated query rejects with the reason of an already aborted signal', async () => {
+		const api = server(() => whole(first, second));
+		const controller = new AbortController();
+		const reason = new Error('before');
+		controller.abort(reason);
+		const call = clientOf(api).query(UserQuery, undefined as never, {
+			signal: controller.signal,
+		});
+		const error = await drain(call).then(
+			() => undefined,
+			(e: unknown) => e,
+		);
+		expect(error).toBe(reason);
+		expect(api.sent).toHaveLength(0);
+		await expect(call).rejects.toBe(reason);
 	});
 });
 
@@ -522,13 +537,16 @@ describe('cache with @stream', () => {
 		const cache = normalizedCache();
 		const live = stream();
 		const api = server(() => live.response);
-		const read = drain(clientOf(api, { cache }).queryIncremental(ListQuery));
+		const read = drain(clientOf(api, { cache }).query(ListQuery));
 		live.write(open + part(firstTags));
 		await tick();
 		expect(cache.read(ListQuery, {})).toBeUndefined();
 		live.write(part(lastTags) + end);
 		live.close();
-		expect((await read).map((s) => s.hasNext)).toEqual([true, false]);
+		expect((await read).map((s) => s.dataState)).toEqual([
+			'streaming',
+			'complete',
+		]);
 		expect(cache.read(ListQuery, {})).toEqual({ tags: ['a', 'b'] });
 	});
 });
@@ -564,8 +582,7 @@ describe('dedupe and the cache', () => {
 		const client = clientOf(api);
 		const early: unknown[] = [];
 		const a = (async () => {
-			for await (const state of client.queryIncremental(ListQuery))
-				early.push(state);
+			for await (const state of client.query(ListQuery)) early.push(state);
 		})();
 		live.write(open + part({ data: { tags: ['a'] }, hasNext: true }));
 		live.write(
@@ -576,10 +593,9 @@ describe('dedupe and the cache', () => {
 		);
 		await tick();
 		expect(early).toHaveLength(2);
-		const late: { data: unknown; hasNext: boolean }[] = [];
+		const late: { data: unknown }[] = [];
 		const b = (async () => {
-			for await (const state of client.queryIncremental(ListQuery))
-				late.push(state);
+			for await (const state of client.query(ListQuery)) late.push(state);
 		})();
 		await tick();
 		live.write(
@@ -599,16 +615,16 @@ describe('dedupe and the cache', () => {
 	});
 });
 
-describe('queryIncremental on a plain document', () => {
+describe('query on a plain document', () => {
 	test('goes through the regular path: the plain accept, and deduplication', async () => {
 		const api = server(() => Response.json({ data: { user: { id: '1' } } }));
 		const client = clientOf(api);
 		const [a, b] = await Promise.all([
-			drain(client.queryIncremental(PlainQuery)),
-			drain(client.queryIncremental(PlainQuery)),
+			drain(client.query(PlainQuery)),
+			drain(client.query(PlainQuery)),
 		]);
 		expect(a).toEqual([
-			{ data: { user: { id: '1' } }, errors: [], hasNext: false },
+			{ data: { user: { id: '1' } }, errors: [], dataState: 'complete' },
 		]);
 		expect(b).toEqual(a);
 		expect(api.sent).toHaveLength(1);
@@ -628,8 +644,8 @@ describe('queryIncremental on a plain document', () => {
 		);
 		const client = clientOf(api, { batch: {} });
 		const [a, b] = await Promise.all([
-			drain(client.queryIncremental(PlainQuery)),
-			drain(client.queryIncremental(Other)),
+			drain(client.query(PlainQuery)),
+			drain(client.query(Other)),
 		]);
 		expect(a[0]?.data).toEqual({ user: { id: '1' } });
 		expect(b[0]?.data).toEqual({ other: { id: '2' } });
@@ -643,8 +659,8 @@ describe('queryIncremental on a plain document', () => {
 			Response.json({ data: { user: { __typename: 'User', id: '1' } } }),
 		);
 		const client = clientOf(api, { cache });
-		await drain(client.queryIncremental(PlainQuery));
-		await drain(client.queryIncremental(PlainQuery));
+		await drain(client.query(PlainQuery));
+		await drain(client.query(PlainQuery));
 		expect(api.sent).toHaveLength(1);
 	});
 
@@ -656,11 +672,11 @@ describe('queryIncremental on a plain document', () => {
 			}),
 		);
 		const client = clientOf(api);
-		const states = await drain(client.queryIncremental(PlainQuery));
+		const states = await drain(client.query(PlainQuery));
 		expect(states).toHaveLength(1);
 		expect(states[0]?.data).toEqual({ user: { id: '1' } });
 		expect(states[0]?.errors.map((e) => e.message)).toEqual(['Partial']);
-		expect(states[0]?.hasNext).toBe(false);
+		expect(states[0]?.dataState).toBe('complete');
 	});
 
 	test('a 401 is a state, and calls onUnauthenticated once', async () => {
@@ -678,7 +694,7 @@ describe('queryIncremental on a plain document', () => {
 				calls.push(error);
 			},
 		});
-		const states = await drain(client.queryIncremental(PlainQuery));
+		const states = await drain(client.query(PlainQuery));
 		expect(states).toHaveLength(1);
 		expect(states[0]?.errors[0]?.message).toBe('Signed out');
 		expect(calls).toHaveLength(1);
@@ -707,9 +723,9 @@ describe('a client without group()', () => {
 		);
 		const client = createGraphQLClient({ http: withoutGroup(api) });
 		expect((await client.query(UserQuery)).user.name).toBe('Ada');
-		const states = await drain(client.queryIncremental(UserQuery));
+		const states = await drain(client.query(UserQuery));
 		expect(states).toHaveLength(1);
-		expect(states[0]?.hasNext).toBe(false);
+		expect(states[0]?.dataState).toBe('complete');
 		for (const sent of api.sent)
 			expect(sent.headers.get('accept')).not.toContain('multipart');
 	});
@@ -728,7 +744,7 @@ describe('onUnauthenticated', () => {
 		hasNext: false,
 	};
 
-	test('queryIncremental calls it once, on the first part holding a 401', async () => {
+	test('query calls it once, on the first part holding a 401', async () => {
 		const calls: unknown[] = [];
 		const live = stream();
 		const api = server(() => live.response);
@@ -739,7 +755,7 @@ describe('onUnauthenticated', () => {
 		});
 		const seen: number[] = [];
 		const read = (async () => {
-			for await (const state of client.queryIncremental(UserQuery))
+			for await (const state of client.query(UserQuery))
 				seen.push(calls.length + state.errors.length * 10);
 		})();
 		live.write(open + part(first));
@@ -766,7 +782,7 @@ describe('onUnauthenticated', () => {
 		await drain(
 			clientOf(api, {
 				onUnauthenticated: (e) => void calls.push(e),
-			}).queryIncremental(UserQuery),
+			}).query(UserQuery),
 		);
 		expect(calls).toHaveLength(0);
 	});
@@ -787,11 +803,9 @@ describe('timeout and watchers', () => {
 	test('a stream that stalls past the timeout is a timeout', async () => {
 		const api = server((sent) => stream(sent.signal).response);
 		const read = drain(
-			clientOf(api, { retry: false }).queryIncremental(
-				UserQuery,
-				undefined as never,
-				{ timeout: 50 },
-			),
+			clientOf(api, { retry: false }).query(UserQuery, undefined as never, {
+				timeout: 50,
+			}),
 		);
 		await expect(read).rejects.toMatchObject({
 			name: 'ApiUnavailableError',
@@ -821,7 +835,7 @@ describe('timeout and watchers', () => {
 		cache.watch(Email, {}, (data) => emails.push(data));
 		const live = stream();
 		const api = server(() => live.response);
-		const read = drain(clientOf(api, { cache }).queryIncremental(Twice));
+		const read = drain(clientOf(api, { cache }).query(Twice));
 		live.write(
 			open +
 				part({
@@ -858,5 +872,223 @@ describe('timeout and watchers', () => {
 		expect(emails).toEqual([
 			{ user: { __typename: 'User', id: '1', email: 'ada@test' } },
 		]);
+	});
+});
+
+describe('one call, awaited and iterated', () => {
+	test('the call is a promise, and its derived promises are plain ones', async () => {
+		const api = server(() => whole(first, second));
+		const call = clientOf(api).query(UserQuery);
+		expect(call).toBeInstanceOf(Promise);
+		const derived = call.then((data) => data);
+		expect(derived).toBeInstanceOf(Promise);
+		expect(derived).not.toBeInstanceOf(call.constructor);
+		await derived;
+	});
+
+	test('awaiting and iterating one call sends one request', async () => {
+		const api = server(() => whole(first, second));
+		const call = clientOf(api).query(UserQuery);
+		const [data, states] = await Promise.all([call, drain(call)]);
+		expect(data).toEqual({
+			user: { __typename: 'User', id: '1', name: 'Ada' },
+		});
+		expect(states.at(-1)?.dataState).toBe('complete');
+		expect(states.at(-1)?.data).toEqual(data);
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('iterating then awaiting one call sends one request', async () => {
+		const api = server(() => whole(first, second));
+		const call = clientOf(api).query(UserQuery);
+		const states = await drain(call);
+		expect(states.at(-1)?.dataState).toBe('complete');
+		expect((await call) as unknown).toEqual(states.at(-1)?.data);
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('a call neither awaited nor iterated is sent', async () => {
+		const api = server(() => whole(first, second));
+		clientOf(api).query(UserQuery);
+		await tick();
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('an iterator that starts late reads the newest state, then the rest', async () => {
+		const live = stream();
+		const api = server(() => live.response);
+		const call = clientOf(api).query(ListQuery);
+		live.write(open + part({ data: { tags: ['a'] }, hasNext: true }));
+		await tick();
+		const read = drain(call);
+		await tick();
+		live.write(
+			part({
+				incremental: [{ path: ['tags', 1], items: ['b'] }],
+				hasNext: false,
+			}) + end,
+		);
+		live.close();
+		expect((await read).map((s) => [s.dataState, s.data])).toEqual([
+			['streaming', { tags: ['a'] }],
+			['complete', { tags: ['a', 'b'] }],
+		]);
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('an iterator opened after the end yields the complete state', async () => {
+		const api = server(() => whole(first, second));
+		const call = clientOf(api).query(UserQuery);
+		await call;
+		const states = await drain(call);
+		expect(states.map((s) => s.dataState)).toEqual(['complete']);
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('breaking out of the loop keeps the request while the call is awaited', async () => {
+		const live = stream();
+		const api = server(() => live.response);
+		const call = clientOf(api).query(UserQuery);
+		const final = call.then((data) => data);
+		live.write(open + part(first));
+		for await (const _ of call) break;
+		await tick();
+		expect(api.sent[0]?.signal.aborted).toBe(false);
+		live.write(part(second) + end);
+		live.close();
+		expect(await final).toEqual({
+			user: { __typename: 'User', id: '1', name: 'Ada' },
+		});
+	});
+
+	test('a failed request rejects the promise and throws in the loop', async () => {
+		const api = server(() => new Response(null, { status: 503 }));
+		const call = clientOf(api, { retry: false }).query(UserQuery);
+		await expect(call).rejects.toThrow();
+		await expect(drain(call)).rejects.toThrow();
+	});
+
+	test('a plain document: one request for the promise and the iterator', async () => {
+		const api = server(() => Response.json({ data: { user: { id: '1' } } }));
+		const call = clientOf(api).query(PlainQuery);
+		const [data, states] = await Promise.all([call, drain(call)]);
+		expect(data).toEqual({ user: { id: '1' } });
+		expect(states).toEqual([{ data, errors: [], dataState: 'complete' }]);
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('a plain document refused rejects the promise, and the iterator throws what is not a GraphQL error reply', async () => {
+		const api = server(() => new Response(null, { status: 503 }));
+		const call = clientOf(api, { retry: false }).query(PlainQuery);
+		await expect(call).rejects.toThrow();
+		await expect(drain(call)).rejects.toThrow();
+	});
+
+	test('a mutation document is refused by query, as before', async () => {
+		const api = server(() => whole(first, second));
+		await expect(clientOf(api).query(RenameMutation as never)).rejects.toThrow(
+			'query() was given a mutation',
+		);
+		expect(api.sent).toHaveLength(0);
+	});
+});
+
+describe('one call, leaving it and failing', () => {
+	const unhandled = async (run: () => void | Promise<void>) => {
+		const fired: unknown[] = [];
+		const onUnhandled = (reason: unknown) => fired.push(reason);
+		process.on('unhandledRejection', onUnhandled);
+		try {
+			await run();
+			await Bun.sleep(30);
+		} finally {
+			process.off('unhandledRejection', onUnhandled);
+		}
+		return fired;
+	};
+	const failing = () => server(() => new Response('down', { status: 503 }));
+
+	test('an await started after a break rejects with an AbortError', async () => {
+		const live = stream();
+		const api = server(() => live.response);
+		live.write(open + part(first));
+		const call = clientOf(api).query(UserQuery);
+		for await (const _ of call) break;
+		expect(api.sent[0]?.signal.aborted).toBe(true);
+		await expect(call).rejects.toMatchObject({ name: 'AbortError' });
+	});
+
+	test('a break while the call is awaited keeps the request for the promise', async () => {
+		const live = stream();
+		const api = server(() => live.response);
+		live.write(open + part(first));
+		const call = clientOf(api).query(UserQuery);
+		const data = call.then((value) => value);
+		for await (const _ of call) break;
+		expect(api.sent[0]?.signal.aborted).toBe(false);
+		live.write(part(second) + end);
+		live.close();
+		expect(await data).toEqual({
+			user: { __typename: 'User', id: '1', name: 'Ada' },
+		});
+	});
+
+	test('a signal aborts the request for the promise and the iterator alike', async () => {
+		const controller = new AbortController();
+		const live = stream(controller.signal);
+		const api = server(() => live.response);
+		live.write(open + part(first));
+		const call = clientOf(api).query(UserQuery, undefined as never, {
+			signal: controller.signal,
+		});
+		const awaited = call.then(
+			() => undefined,
+			(e: unknown) => e,
+		);
+		const iterated = drain(call).then(
+			() => undefined,
+			(e: unknown) => e,
+		);
+		await tick();
+		controller.abort();
+		expect(await awaited).toMatchObject({ name: 'AbortError' });
+		expect(await iterated).toMatchObject({ name: 'AbortError' });
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('a plain call that fails and is never consumed raises no unhandledRejection', async () => {
+		const api = failing();
+		expect(
+			await unhandled(() => {
+				clientOf(api).query(PlainQuery);
+			}),
+		).toEqual([]);
+	});
+
+	test('a plain call that fails and is only iterated raises none', async () => {
+		const api = failing();
+		expect(
+			await unhandled(async () => {
+				await drain(clientOf(api).query(PlainQuery)).catch(() => {});
+			}),
+		).toEqual([]);
+	});
+
+	test('an incremental call that fails and is never consumed raises none', async () => {
+		const api = failing();
+		expect(
+			await unhandled(() => {
+				clientOf(api).query(UserQuery);
+			}),
+		).toEqual([]);
+	});
+
+	test('an incremental call that fails and is only iterated raises none', async () => {
+		const api = failing();
+		expect(
+			await unhandled(async () => {
+				await drain(clientOf(api).query(UserQuery)).catch(() => {});
+			}),
+		).toEqual([]);
 	});
 });

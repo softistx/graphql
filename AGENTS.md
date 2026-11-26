@@ -121,7 +121,7 @@ and `@softistx/graphql-codegen-zod` a devDependency only: the generated file
 imports codegen-zod's output by the path its config gives, never the plugin.
 `@softistx/graphql-client` and `@graphql-typed-document-node/core` are
 devDependencies of it too, for `mock-incremental.spec.ts` alone (a handler read
-by `queryIncremental`); nothing ships them.
+by `client.query`); nothing ships them.
 
 ## Invariants
 
@@ -654,11 +654,14 @@ packages/graphql-client/src/
                    over when the next delimiter starts), the body cancelled on every exit
     merge.ts       merge: pure, both formats (graphql-js 17 pending/incremental/completed, 2022
                    path), copy-on-write, errors and extensions accumulated
+    call.ts        Call: the Promise-and-AsyncIterable `client.query` returns, over one Flight; the
+                   promise follower starts at the first `then`, an iterator at its first `next`
     stream.ts      snapshots: one operation posted, the multipart reply captured, each merged state;
                    a plain JSON reply is one state; APQ's not-found resend
     flights.ts     IncrementalFlights: identical queries share one stream, each caller its own signal
     query.ts       incrementalStates (cache, dedupe; with @stream only the last state is written), finalOf
-    result.ts      IncrementalResult (data typed as the document), DeepPartial (a helper)
+    result.ts      IncrementalResult (StreamingResult | CompleteResult on `dataState`, `data` typed as the
+                   document in both), DeepPartial (an opt-in helper, not used by the types)
   fetch-policy.ts  FetchPolicy and queryThrough: a query through the cache as its policy says,
                  an aborted signal checked before the cache is read
   cache/
@@ -732,8 +735,14 @@ packages/graphql-client/test/
   `http`, the plain `accept` goes out and the reply is read as JSON. A reply
   body that stalls past the timeout is `ApiUnavailableError('timeout')` whose
   `cause` is the runtime's own timeout error, not httpyz's `TimeoutError` (the
-  incremental path reads the body itself). `queryIncremental` on a document
+  incremental path reads the body itself). `client.query` on a document
   with neither directive takes the regular path and yields one state.
+  **One request whatever the consumer** (`client.spec.ts`, "one call"): awaiting,
+  iterating or both sends one request; it aborts once every follower has left; a
+  `break` aborts it unless the call is awaited; a `signal` rejects both consumers
+  with `AbortError`. A failing call nobody consumes raises no `unhandledRejection`
+  (`plainCall` catches its own promise), and the promise follower is lazy, so a
+  never-awaited call costs nothing but the request.
 - **A mutation is never retried, deduplicated or batched, and never sent
   twice, except APQ's register resend**: in `apq` mode, after the server
   answered `PersistedQueryNotFound` (nothing ran), it is posted once more with

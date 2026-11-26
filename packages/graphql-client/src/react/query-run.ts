@@ -3,7 +3,8 @@ import { type GraphQLDocument, operationOf } from '../document';
 import { ApiError, type ApiErrorEntry } from '../errors';
 import type { FetchPolicy } from '../fetch-policy';
 import { isIncremental } from '../incremental/detect';
-import type { GraphQLClient } from '../options';
+import type { GraphQLClient, QueryOptions } from '../options';
+import { writeToCache } from '../report';
 
 /** What one `useQuery` asks for: a new one whenever any of it changes by value. */
 export interface QueryRequest {
@@ -15,6 +16,11 @@ export interface QueryRequest {
 	readonly headers: HeadersInit | undefined;
 	/** Each refetch in flight, aborted with the request. */
 	readonly refetches: Set<AbortController>;
+	/**
+	 * True once a whole result was shown: a refetch then keeps it on screen,
+	 * the parts of the new one not shown, until the new one is whole.
+	 */
+	answered: boolean;
 	/**
 	 * False when the request is created, set by `useQuery`'s layout effect's
 	 * cleanup and cleared when that layout effect runs (StrictMode runs it
@@ -37,9 +43,12 @@ export interface QueryState {
 	readonly data: unknown;
 	readonly error: unknown;
 	readonly loading: boolean;
-	/** More parts of an `@defer` or `@stream` result are coming. */
-	readonly hasNext: boolean;
+	/** `streaming` while parts of an `@defer` or `@stream` result are coming. */
+	readonly dataState: DataState;
 }
+
+/** What `data` holds: nothing, a part of the result, or the whole of it. */
+export type DataState = 'empty' | 'streaming' | 'complete';
 
 export type SetQueryState = Dispatch<SetStateAction<QueryState>>;
 
@@ -85,7 +94,13 @@ export function refetchQuery(
 	setState((state) => ({ ...stateFor(state, request), loading: true }));
 	const policy =
 		request.fetchPolicy === 'no-cache' ? 'no-cache' : 'network-only';
-	const call = queryOnce(request, controller.signal, policy, setState);
+	const call = queryOnce(
+		request,
+		controller.signal,
+		policy,
+		setState,
+		request.answered,
+	);
 	return settle(request, call, controller.signal, setState).finally(() =>
 		request.refetches.delete(controller),
 	);
@@ -103,7 +118,7 @@ export function stateFor(
 		data: undefined,
 		error: undefined,
 		loading,
-		hasNext: false,
+		dataState: 'empty',
 	};
 }
 
@@ -112,17 +127,32 @@ function queryOnce(
 	signal: AbortSignal,
 	fetchPolicy: FetchPolicy | undefined,
 	setState: SetQueryState,
+	quiet = false,
 ): Promise<unknown> {
 	const { client, document, variables, headers } = request;
-	const options = {
+	const incremental = isIncrementalDocument(document);
+	// A quiet read shows the whole result it replaces until the new one is
+	// whole, so its parts are not written to the cache either (the watcher
+	// would show new fields beside old deferred ones): the last state is.
+	const holdWrites =
+		quiet &&
+		incremental &&
+		client.cache !== undefined &&
+		fetchPolicy !== 'no-cache';
+	const policy = holdWrites ? ('no-cache' as const) : fetchPolicy;
+	const options: QueryOptions = {
 		signal,
 		...(headers !== undefined && { headers }),
-		...(fetchPolicy !== undefined && { fetchPolicy }),
+		...(policy !== undefined && { fetchPolicy: policy }),
 	};
-	if (!isIncrementalDocument(document))
-		return client.query(document, variables as never, options);
-	return showStates(request, signal, setState, () =>
-		client.queryIncremental(document, variables as never, options),
+	if (!incremental) return client.query(document, variables as never, options);
+	return showStates(
+		request,
+		signal,
+		setState,
+		() => client.query(document, variables as never, options),
+		quiet,
+		holdWrites,
 	);
 }
 
@@ -136,9 +166,11 @@ function isIncrementalDocument(document: QueryRequest['document']): boolean {
 }
 
 /**
- * Each state shown as its part arrives, `hasNext` while more are coming;
- * resolves with the last state's data, rejects with the `ApiError` of the
- * errors received, as `query` would.
+ * Each state shown as its part arrives, `streaming` while more are coming
+ * and the request loading until the last; resolves with the last state's
+ * data, rejects with the `ApiError` of the errors received, as `query`
+ * would. A `quiet` read (a refetch over a whole result) shows only the last
+ * state; with `writeLast`, that state is what the cache is written with.
  */
 async function showStates(
 	request: QueryRequest,
@@ -147,13 +179,18 @@ async function showStates(
 	states: () => AsyncIterable<{
 		data: unknown;
 		errors: readonly ApiErrorEntry[];
-		hasNext: boolean;
+		dataState: 'streaming' | 'complete';
 	}>,
+	quiet: boolean,
+	writeLast = false,
 ): Promise<unknown> {
 	let last: { data: unknown; errors: readonly ApiErrorEntry[] } | undefined;
 	for await (const state of states()) {
 		last = state;
 		if (signal.aborted || request.disposed) continue;
+		if (quiet && state.dataState === 'streaming') continue;
+		const complete = state.dataState === 'complete';
+		if (complete) request.answered = true;
 		setState({
 			request,
 			data: state.data,
@@ -161,12 +198,25 @@ async function showStates(
 				state.errors.length > 0
 					? new ApiError(state.errors, state.data, 200)
 					: undefined,
-			loading: false,
-			hasNext: state.hasNext,
+			loading: !complete,
+			dataState: state.dataState,
 		});
 	}
 	if (last && last.errors.length > 0)
 		throw new ApiError(last.errors, last.data, 200);
+	if (
+		writeLast &&
+		last &&
+		!signal.aborted &&
+		!request.disposed &&
+		request.client.cache
+	)
+		writeToCache(
+			request.client.cache,
+			request.document,
+			request.variables,
+			last.data,
+		);
 	return last?.data;
 }
 
@@ -182,14 +232,16 @@ async function settle(
 ): Promise<unknown> {
 	try {
 		const data = await call;
-		if (!signal.aborted && !request.disposed)
+		if (!signal.aborted && !request.disposed) {
+			request.answered = true;
 			setState({
 				request,
 				data,
 				error: undefined,
 				loading: false,
-				hasNext: false,
+				dataState: 'complete',
 			});
+		}
 		return data;
 	} catch (error) {
 		if (!signal.aborted && !request.disposed)
@@ -197,7 +249,6 @@ async function settle(
 				...stateFor(state, request),
 				error,
 				loading: false,
-				hasNext: false,
 			}));
 		throw error;
 	}

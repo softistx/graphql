@@ -23,6 +23,11 @@ const ProfileQuery = graphql(`
 const { me } = await client.query(ProfileQuery);
 ```
 
+`client.query` returns one value that is both a `Promise` and an
+`AsyncIterable`, as Apollo Client's does: `await` it for the final result,
+or iterate it for each state on the way ([below](#each-part-as-it-arrives)).
+There is no second method: `queryIncremental` was removed.
+
 Only an operation that selects `@defer` or `@stream` changes: its `Accept`
 header is `multipart/mixed;deferSpec=20220824,
 application/graphql-response+json;q=0.9, application/json;q=0.8`. Every other
@@ -32,45 +37,74 @@ to defer) is read as any query's answer.
 
 ## Each part as it arrives
 
-`client.queryIncremental` returns an async iterable of the states the parts
-make: `{ data, errors, hasNext }`. `data` is partial while `hasNext` is
-`true`, and the whole result on the last state.
+Iterating `client.query` (`for await`) yields the states the parts make:
+`{ data, errors, dataState }`. `dataState` is `'streaming'` while more parts
+are coming, and `'complete'` on the last state. `data` is typed `T` in both, as
+in Apollo Client 4: while streaming, a deferred or streamed field may still be
+missing at run time, so read it defensively. The type is a union on
+`dataState`.
 
 ```ts
-for await (const { data, errors, hasNext } of client.queryIncremental(
-  ProfileQuery,
-)) {
-  // data.me.posts is missing until its part arrives
-  console.log(data.me.posts?.length ?? 'loading', hasNext);
+for await (const state of client.query(ProfileQuery)) {
+  if (state.dataState === 'streaming') {
+    // state.data.me.posts may be missing until its part arrives
+    console.log(state.data.me.posts?.length ?? 'loading');
+  } else {
+    console.log(state.data.me.posts.length);
+  }
 }
 ```
 
-`data` is typed as the document's result, as the client preset types a
-document with `@defer` (its deferred fields optional until they arrive), so
-test them for `undefined` while `hasNext` is `true`. For a document typed by
-hand, wrap its result in `DeepPartial`, which the package exports:
+The state types are exported, and `DeepPartial` stays as an opt-in helper for a
+hand-typed document that wants its streaming `data` typed as partial
+(`DeepPartial<Profile>`):
 
 ```ts
-import type { DeepPartial, IncrementalResult } from '@softistx/graphql-client';
-
-type ProfileResult = {
-  me: { id: string; posts: { id: string; title: string }[] };
-};
-
-type Progress = IncrementalResult<DeepPartial<ProfileResult>>;
+import type {
+  DeepPartial,
+  IncrementalResult, // the union a state is
+  QueryCall, // what client.query returns: Promise<T> & AsyncIterable<state>
+} from '@softistx/graphql-client';
 ```
+
+### One request, awaited and iterated
+
+The request starts when `client.query` is called, once, however the call is
+consumed: the promise and every iterator share it.
+
+```ts
+const call = client.query(ProfileQuery);
+const states: unknown[] = [];
+const [data] = await Promise.all([
+  call,
+  (async () => {
+    for await (const state of call) states.push(state);
+  })(),
+]);
+// one request; states.at(-1)?.data equals data
+```
+
+An iterator that starts late begins at the newest state and gets every one
+after it (a state holds the result so far, so nothing is lost); one opened
+after the end yields the complete state. A `break` closes the
+request unless the call is also awaited, which keeps it going to the last part
+(an await started after a `break` rejects with `AbortError`). A `signal`
+always aborts the request, and both the awaited and the iterated consumer
+reject with `AbortError`.
 
 - **Errors are in the states, not thrown.** A GraphQL error in any part
   accumulates in `errors`; the request's own failures (HTTP status, network,
   timeout, a body cut off) throw, as `query` does.
-- **`query` throws what the stream collected**: when the last state holds
-  errors, `query` rejects with an `ApiError` (`httpStatus` 200) whose `data`
-  is the merged result so far.
-- **`break` or an abort stops the reading** and cancels the response body. A
+- **Awaited, `query` throws what the stream collected**: when the last state
+  holds errors, the promise rejects with an `ApiError` (`httpStatus` 200)
+  whose `data` is the merged result so far.
+- **`break` or an abort stops the reading** and cancels the response body
+  (a `break` only when the call is not also awaited; a `signal` always, both
+  consumers rejecting with `AbortError`). A
   `signal` already aborted rejects before anything is sent.
 - A document without `@defer` or `@stream` works too: it goes through the
   regular path (its normal `Accept`, batching, deduplication and cache) and
-  yields one state with `hasNext: false`, its GraphQL errors in that state.
+  yields one `'complete'` state, its GraphQL errors in that state.
 - **`onUnauthenticated`** runs once, on the first state whose errors hold a
   401 (`extensions.http.status`), before you get that state; the stream goes
   on.
@@ -129,29 +163,49 @@ names an unknown `pending` id with `invalid-response`.
 
 ## React
 
-`useQuery` renders again on every part and returns `hasNext`: `data` is
-partial and `loading` is `false` from the first part until `hasNext` turns
-`false`.
+`useQuery` renders again on every part and follows Apollo's `dataState`:
+
+- `'empty'`: no data yet (loading, skipped, or the request failed before any
+  part);
+- `'streaming'`: the first part arrived, `data` is typed `T`, deferred fields may be missing;
+- `'complete'`: the last part arrived, `data` is the whole `T`.
+
+`loading` stays `true` until the result is complete, so a screen that shows
+a spinner while `loading` waits for the whole result and one that wants the
+parts reads `dataState`.
 
 ```tsx
 import { useQuery } from '@softistx/graphql-client/react';
 
 function Profile() {
-  const { data, loading, hasNext } = useQuery(ProfileQuery);
-  if (loading) return <p>Loading…</p>;
+  const result = useQuery(ProfileQuery);
+  if (result.dataState === 'empty') return <p>Loading…</p>;
+  const { data } = result; // deferred fields may be missing while streaming
   return (
     <>
-      <h1>{data?.me.id}</h1>
+      <h1>{data.me.id}</h1>
       <p>
-        {data?.me.posts
+        {data.me.posts
           ? `${data.me.posts.length} posts`
-          : hasNext && 'Loading posts…'}
+          : result.loading && 'Loading posts…'}
       </p>
     </>
   );
 }
 ```
 
-`data` is typed as the whole result: test the deferred fields for
-`undefined` while `hasNext` is `true`. An error in a later part sets `error`
-beside the data received so far. `refetch` reads the parts again.
+An error in a later part sets `error` beside the data received so far, and
+`loading` ends. A `refetch` with the same variables keeps the previous whole
+result on screen (`dataState: 'complete'`, `loading: true`) until the new one
+is whole, without showing its parts, and writes the cache once, with the whole
+new result; new variables start again at `'empty'`.
+
+## Migrating from `queryIncremental`
+
+| Before | Now |
+| --- | --- |
+| `client.queryIncremental(q)` | `client.query(q)`, iterated with `for await` |
+| `state.hasNext` | `state.dataState !== 'complete'` (`'streaming'` / `'complete'`) |
+| `IncrementalResult<T>` with `data: T` | a union on `dataState`; `data` is `T` in both (deferred fields may be missing while `'streaming'`) |
+| `useQuery(...).hasNext` | `useQuery(...).dataState`, `'empty'`, `'streaming'` or `'complete'` |
+| `loading` false from the first part | `loading` true until the last part |

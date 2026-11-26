@@ -203,8 +203,9 @@ await client.query(UserQuery, { id: '42' }, {
 `TypeError` (`query() was given a mutation`).
 
 A query that selects `@defer` or `@stream` is sent asking for
-`multipart/mixed`: `query()` waits for the last part and resolves with the
-merged result (`queryIncremental` yields each state as it arrives). See
+`multipart/mixed`: `query()` is a promise of the merged result once the last
+part arrived, and an async iterable of each state as it arrives (`for await`,
+`dataState` `'streaming'` then `'complete'`), over one request. See
 [Incremental delivery](incremental.md).
 
 ## Execute
@@ -233,6 +234,9 @@ Its options are what `query` and `mutate` both take: `signal`, `headers`,
 document's types carry its result and variables, not whether it is a query, so `retry` and `fetchPolicy`, a query's only, are not
 accepted; a query through `execute` gets the client's `retry` and the default
 fetch policy. Call `query` when you need them.
+
+On a query, `execute` returns a plain `Promise`, not the `QueryCall` of `query`: to iterate
+@defer or @stream states, call `query`.
 
 A subscription document rejects with a `TypeError`, `execute() was given a
 subscription: use subscribe()`, before anything is sent. Like `query` and

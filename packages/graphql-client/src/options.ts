@@ -4,7 +4,7 @@ import type { GraphQLCache } from './cache/types';
 import type { GraphQLDocument } from './document';
 import type { ApiError, ApiStatusError } from './errors';
 import type { FetchPolicy } from './fetch-policy';
-import type { IncrementalResult } from './incremental/result';
+import type { QueryCall } from './incremental/result';
 import type { PersistedQueries } from './persisted';
 
 /** A query's retries: always over POST, which is how GraphQL is sent. */
@@ -144,28 +144,24 @@ export interface GraphQLClient<
 	TCache extends GraphQLCache | undefined = GraphQLCache | undefined,
 > {
 	/**
-	 * Runs a query and returns its `data`; any GraphQL error throws. With a
-	 * cache, `fetchPolicy` says whether the cache answers it. A query that
-	 * selects `@defer` or `@stream` resolves once its last part arrived, with
-	 * the merged result; `queryIncremental` yields the states on the way.
+	 * Runs a query. Awaited, it resolves with its `data`; any GraphQL error
+	 * throws. Iterated (`for await`), it yields each state as the parts of a
+	 * `@defer` or `@stream` arrive, merged into one `data`: `dataState` is
+	 * `'streaming'` (`data` may lack deferred fields) until the last state, which is
+	 * `'complete'`. Errors of a part are in the state's `errors`, not thrown;
+	 * a failure of the request (HTTP, network, a first part without data)
+	 * throws. The request is sent once, whichever way it is consumed, and
+	 * a `break` closes the request unless the call is already
+	 * awaited (an await started after it rejects with `AbortError`), and a
+	 * `signal` always aborts it, both consumers rejecting with `AbortError`. A document without either directive yields one
+	 * `'complete'` state. With a cache, `fetchPolicy` says whether the cache
+	 * answers it.
 	 */
 	query<TResult, TVariables>(
 		document: GraphQLDocument<TResult, TVariables>,
 		// NoInfer: the document alone sets the variables' type, so an extra key is refused.
 		...args: VariablesArgs<NoInfer<TVariables>, QueryOptions>
-	): Promise<TResult>;
-	/**
-	 * Runs a query that selects `@defer` or `@stream` and yields its result as
-	 * each part arrives, the parts merged into one `data`, until `hasNext` is
-	 * `false`. Errors of a part are in the state's `errors`, not thrown; a
-	 * failure of the request (HTTP, network, a first part without data) throws.
-	 * Reading is lazy, and stopping it (`break`, `signal`) closes the request.
-	 * A server that answers plain JSON gives one state.
-	 */
-	queryIncremental<TResult, TVariables>(
-		document: GraphQLDocument<TResult, TVariables>,
-		...args: VariablesArgs<NoInfer<TVariables>, QueryOptions>
-	): AsyncIterable<IncrementalResult<TResult>>;
+	): QueryCall<TResult>;
 	/**
 	 * Runs a mutation and returns its `data`; any GraphQL error throws. It is
 	 * never retried. With a cache, the entities it returns are written to it.

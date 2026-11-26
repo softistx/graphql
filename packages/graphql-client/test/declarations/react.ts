@@ -5,6 +5,7 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { createGraphQLClient, normalizedCache } from '@softistx/graphql-client';
 import {
+	type DataState,
 	GraphQLProvider,
 	type GraphQLProviderProps,
 	type MutateFunction,
@@ -119,4 +120,25 @@ export function useRefusals() {
 	);
 	// @ts-expect-error: the fragment's data has no pages
 	useFragment(BookCard, 'Book:1')?.pages;
+}
+
+// `useQuery` is a union on `dataState`: `data` is typed as the document
+// while `'streaming'` and `'complete'`, absent when `'empty'`.
+export function useStreamingBook(id: string) {
+	const { data, dataState, loading, refetch } = useQuery(BookQuery, { id });
+	const state: DataState = dataState;
+	const result = useQuery(BookQuery, { id });
+	if (result.dataState === 'empty') {
+		const none: undefined = result.data;
+		void none;
+	} else if (result.dataState === 'streaming') {
+		const title: string | undefined = result.data.book?.title;
+		void title;
+	} else {
+		const title: string | undefined = result.data.book?.title;
+		void title;
+	}
+	// @ts-expect-error `hasNext` is `dataState !== 'complete'`
+	result.hasNext;
+	return { data, state, loading, refetch };
 }

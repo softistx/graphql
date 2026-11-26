@@ -5,10 +5,11 @@ import type { Deduplicator } from './dedupe';
 import { type GraphQLDocument, type Operation, operationOf } from './document';
 import { ApiError } from './errors';
 import { queryThrough } from './fetch-policy';
+import { incrementalCall, plainCall } from './incremental/call';
 import { isIncremental } from './incremental/detect';
 import type { IncrementalFlights } from './incremental/flights';
 import { finalOf, incrementalStates } from './incremental/query';
-import type { Snapshot } from './incremental/result';
+import type { QueryCall, Snapshot } from './incremental/result';
 import { dedupeKey } from './keys';
 import type { QueryOptions, QueryRetry } from './options';
 import { checkPersistable } from './persisted';
@@ -140,43 +141,20 @@ export function operationFor(
 }
 
 /**
- * Each state of a query as its parts arrive (`queryIncremental`). The
- * client's hook runs once on a failure, before the caller gets it: on the
- * first state holding a 401, the stream going on, or on what the call
- * throws. A document with no `@defer` or `@stream` takes the regular path
- * (batching, deduplication, normal `accept`) and yields its one state.
+ * Each state of a query that selects `@defer` or `@stream`, as its parts
+ * arrive (what iterating `client.query` reads). The client's hook runs once
+ * on a failure, before the caller gets it: on the first state holding a 401,
+ * the stream going on, or on what the call throws.
  */
 export async function* incrementalQuery(
 	context: ClientContext,
 	document: AnyDocument,
+	operation: Operation,
 	variables: unknown,
 	call: QueryOptions = {},
 ): AsyncGenerator<Snapshot, void, undefined> {
-	const { transport, cache } = context;
 	let notified = false;
 	try {
-		const operation = operationFor(document, 'query', transport, cache);
-		if (!isIncremental(operation)) {
-			try {
-				const data = await plainQuery(
-					context,
-					document,
-					operation,
-					variables,
-					call,
-				);
-				yield { data, errors: [], hasNext: false };
-			} catch (error) {
-				// Errors are states here, as for a part: only a 401 reaches the hook.
-				if (!(error instanceof ApiError)) throw error;
-				if (error.status === 401) {
-					notified = true;
-					await context.onFailure(error);
-				}
-				yield { data: error.data, errors: error.errors, hasNext: false };
-			}
-			return;
-		}
 		for await (const state of incrementalStates(
 			context,
 			document,
@@ -197,4 +175,41 @@ export async function* incrementalQuery(
 		if (!notified) await context.onFailure(error);
 		throw error;
 	}
+}
+
+/**
+ * `client.query`: the result as a promise and as an async iterable of its
+ * states, over one request. A document that selects `@defer` or `@stream`
+ * is read part by part; any other takes the regular path (cache, batching,
+ * deduplication, normal `accept`) and yields its one state.
+ */
+export function queryCall(
+	context: ClientContext,
+	document: AnyDocument,
+	variables: unknown,
+	call: QueryOptions = {},
+): QueryCall<unknown> {
+	let operation: Operation | undefined;
+	try {
+		operation = operationFor(
+			document,
+			'query',
+			context.transport,
+			context.cache,
+		);
+	} catch {
+		// The refusal is the promise's: `run` throws it again.
+	}
+	if (operation && isIncremental(operation)) {
+		const incremental = operation;
+		return incrementalCall(
+			(sent) =>
+				incrementalQuery(context, document, incremental, variables, {
+					...call,
+					signal: call.signal ? AbortSignal.any([call.signal, sent]) : sent,
+				}),
+			call.signal,
+		);
+	}
+	return plainCall(run(context, document, 'query', variables, call));
 }
