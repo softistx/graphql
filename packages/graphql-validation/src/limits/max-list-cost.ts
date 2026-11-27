@@ -139,6 +139,10 @@ function fragmentCost(
  * cancel the cost of its sibling. A field whose type (once unwrapped from
  * non-null) is a list is one list, nested `[[X]]` included.
  *
+ * A field declaring `@listSize(assumedSize: N)` in the SDL, with no size
+ * argument given in the query, is sized `N` in place of its defaults (on an
+ * interface, only when every definition declares it).
+ *
  * A Relay connection puts the size on a field returning an object, with the
  * list below it (`items(first: 100) { edges { node { id } } }`). A field that
  * is not a list and states a size (by the same reading) hands it to the lists

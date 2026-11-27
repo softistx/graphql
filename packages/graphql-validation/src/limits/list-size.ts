@@ -5,7 +5,12 @@ import {
 	type GraphQLSchema,
 	isAbstractType,
 } from 'graphql';
-import { constraintMaxOf, defaultSizeOf, literalSize } from './size-reading';
+import {
+	assumedSizeOf,
+	constraintMaxOf,
+	defaultSizeOf,
+	literalSize,
+} from './size-reading';
 
 /** What sizing a list needs: the schema and the options of the rule. */
 export interface SizeContext {
@@ -33,6 +38,11 @@ interface Profile {
 	declares: boolean;
 	/** Whether some definition declares none of them. */
 	someUndeclared: boolean;
+	/**
+	 * The largest `@listSize(assumedSize:)` over the definitions, `undefined`
+	 * unless every one carries it (a definition without it may be sized more).
+	 */
+	assumed: number | undefined;
 }
 
 const profiles = new WeakMap<
@@ -76,7 +86,12 @@ function profileOf(
 		someBare: false,
 		declares: false,
 		someUndeclared: false,
+		assumed: undefined,
 	};
+	const assumed = definitions.map(assumedSizeOf);
+	if (assumed.every((size) => size !== undefined)) {
+		profile.assumed = Math.max(...(assumed as number[]));
+	}
 	for (const field of definitions) {
 		let any = false;
 		cost.sizeArguments.forEach((name, index) => {
@@ -158,6 +173,9 @@ export function statedSize(
 		const said = argumentSize(cost, profile, index, node);
 		if (said !== undefined) size = Math.max(size ?? 0, said);
 	});
+	// Nothing given, and the schema assumes a size (`@listSize`): that size
+	// replaces the defaults, since it is what the schema says the field holds.
+	if (!given && profile.assumed !== undefined) return profile.assumed;
 	// Nothing given: a definition without any default is sized defaultFirst.
 	if (size !== undefined && !given && profile.someBare) {
 		return Math.max(size, cost.defaultFirst);
