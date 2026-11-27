@@ -23,9 +23,58 @@ const ProfileQuery = graphql(`
 const { me } = await client.query(ProfileQuery);
 ```
 
-`client.query` returns one value that is both a `Promise` and an
+## Without a loop
+
+`client.watchQuery` is Apollo Client's observable query: you subscribe a
+callback and render each state, with no `for await`.
+
+```ts
+const watched = client.watchQuery(ProfileQuery);
+
+const subscription = watched.subscribe({
+	next: (state) => {
+		// Called once per part: 'streaming' until the last, then 'complete'.
+		render(state.data, state.dataState);
+	},
+	error: (error) => showError(error), // what `client.query` would throw
+	complete: () => console.log('all parts received'),
+});
+
+watched.getCurrentResult(); // the last state, undefined before the first part
+await watched.refetch(); // send the request again; its states reach `next`
+subscription.unsubscribe(); // the last one to leave aborts the request
+```
+
+- **It emits each `IncrementalResult`** as its part arrives: `data`, `errors`
+  and `dataState`, `'streaming'` until the last state, which is `'complete'`.
+  A query without `@defer` or `@stream` emits one `'complete'` state, then
+  `complete` is called.
+- **The request starts lazily and is shared.** Nothing is sent before the
+  first `subscribe`. Every subscriber reads the same request: one joining
+  while it runs gets the current state at once, then the next ones. The last
+  `unsubscribe` aborts the request, and so does a `signal` in the options
+  (`error` then receives its reason).
+- **Errors are `query`'s.** A failure of the request (HTTP, network, a first
+  part without data) and a GraphQL error answer reach `error` as an
+  `ApiError`, as `await client.query(...)` would throw them. The errors of a
+  part that is not the last stay in the state's `errors`.
+- **`refetch(variables?)`** aborts the running request and sends it again,
+  `variables` merged over the current ones. Its states go to the current
+  subscribers, and the returned promise resolves with its last state or
+  rejects with its error. Subscribers stay after `complete` or `error`, so a
+  refetch reaches them; once the last one has left, the next `subscribe`
+  sends the request again.
+- **`getCurrentResult()`** returns the last state, `undefined` before the
+  first part.
+
+The options are `query`'s (`signal`, `headers`, `timeout`, `onResponse`,
+`retry`, `fetchPolicy`), and persisted queries, batching and the cache follow
+the same rules. `ObservableQuery`, `QueryObserver` and `QuerySubscription`
+are exported.
+
+`client.query` also returns one value that is both a `Promise` and an
 `AsyncIterable`, as Apollo Client's does: `await` it for the final result,
-or iterate it for each state on the way ([below](#each-part-as-it-arrives)).
+or iterate it for each state on the way ([below](#each-part-as-it-arrives-in-a-loop)).
 There is no second method: `queryIncremental` was removed.
 
 Only an operation that selects `@defer` or `@stream` changes: its `Accept`
@@ -35,7 +84,7 @@ request keeps its headers and code path. A server that answers plain JSON
 anyway (it does not support incremental delivery, or the response had nothing
 to defer) is read as any query's answer.
 
-## Each part as it arrives
+## Each part as it arrives, in a loop
 
 Iterating `client.query` (`for await`) yields the states the parts make:
 `{ data, errors, dataState }`. `dataState` is `'streaming'` while more parts

@@ -6,6 +6,7 @@ import type { ApiError, ApiStatusError } from './errors';
 import type { FetchPolicy } from './fetch-policy';
 import type { QueryCall } from './incremental/result';
 import type { PersistedQueries } from './persisted';
+import type { ObservableQuery } from './watch-query';
 
 /** A query's retries: always over POST, which is how GraphQL is sent. */
 export type QueryRetry = number | Omit<RetryOptions, 'methods'> | false;
@@ -162,6 +163,20 @@ export interface GraphQLClient<
 		// NoInfer: the document alone sets the variables' type, so an extra key is refused.
 		...args: VariablesArgs<NoInfer<TVariables>, QueryOptions>
 	): QueryCall<TResult>;
+	/**
+	 * An observable query, for showing each part of a `@defer` or `@stream`
+	 * query as it arrives without a `for await` loop: `subscribe` a callback
+	 * (or `{ next, error, complete }`) and render each state. Nothing is sent
+	 * until the first `subscribe`; every subscriber shares the one request, the
+	 * last `unsubscribe` (or the `signal`) aborts it, and its errors are
+	 * `query`'s. A plain query emits one `'complete'` state. `refetch` runs it
+	 * again, `getCurrentResult` reads the last state.
+	 */
+	watchQuery<TResult, TVariables>(
+		document: GraphQLDocument<TResult, TVariables>,
+		// NoInfer: the document alone sets the variables' type, so an extra key is refused.
+		...args: VariablesArgs<NoInfer<TVariables>, QueryOptions>
+	): ObservableQuery<TResult, TVariables>;
 	/**
 	 * Runs a mutation and returns its `data`; any GraphQL error throws. It is
 	 * never retried. With a cache, the entities it returns are written to it.
