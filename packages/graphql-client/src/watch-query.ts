@@ -38,7 +38,7 @@ export interface ObservableQuery<TResult, TVariables> {
 			| QueryObserver<TResult>
 			| ((result: IncrementalResult<TResult>) => void),
 	): QuerySubscription;
-	/** The last state received, `undefined` before the first part. */
+	/** The last state received, `undefined` before the first part and again once the last subscriber has left. */
 	getCurrentResult(): IncrementalResult<TResult> | undefined;
 	/**
 	 * Sends the request again, `variables` merged over the current ones

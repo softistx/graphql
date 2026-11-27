@@ -464,11 +464,36 @@ describe('refetch in detail', () => {
 		const watched = clientOf(api).watchQuery(PlainQuery);
 		const gone = watched.subscribe(() => {});
 		await tick();
+		expect(watched.getCurrentResult()).toBeDefined();
 		gone.unsubscribe();
+		expect(watched.getCurrentResult()).toBeUndefined();
 		const seen: unknown[] = [];
 		watched.subscribe((s) => seen.push(s));
 		await tick();
 		expect(api.sent).toHaveLength(2);
 		expect(seen).toHaveLength(1);
+	});
+});
+
+describe('a subscriber joining from inside next', () => {
+	test('shares the request and sees every state once', async () => {
+		const feed = live();
+		const api = server(() => feed.response);
+		const watched = clientOf(api).watchQuery(DeferredQuery);
+		const inner: string[] = [];
+		let joined = false;
+		watched.subscribe(() => {
+			if (joined) return;
+			joined = true;
+			watched.subscribe((t) => inner.push(t.dataState));
+		});
+		feed.write(`---${part(first)}`);
+		await tick();
+		feed.write(part(second));
+		feed.write('--\r\n');
+		feed.close();
+		await tick();
+		expect(inner).toEqual(['streaming', 'complete']);
+		expect(api.sent).toHaveLength(1);
 	});
 });

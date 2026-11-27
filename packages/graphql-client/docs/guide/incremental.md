@@ -66,7 +66,7 @@ subscription.unsubscribe(); // the last one to leave aborts the request
   refetch reaches them; once the last one has left, the next `subscribe`
   sends the request again.
 - **`getCurrentResult()`** returns the last state, `undefined` before the
-  first part.
+  first part and again once the last subscriber has left.
 
 The options are `query`'s (`signal`, `headers`, `timeout`, `onResponse`,
 `retry`, `fetchPolicy`), and persisted queries, batching and the cache follow

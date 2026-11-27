@@ -240,7 +240,7 @@ const subscription = watched.subscribe({
   error: (error) => console.error(error),
 });
 
-watched.getCurrentResult(); // the last state, undefined before the first part
+watched.getCurrentResult(); // the last state; undefined before the first part and again once the last subscriber has left
 await watched.refetch(); // the request again
 subscription.unsubscribe(); // the last unsubscribe aborts the request
 ```

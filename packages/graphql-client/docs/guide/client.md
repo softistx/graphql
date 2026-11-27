@@ -251,7 +251,8 @@ const subscription = watched.subscribe((state) => console.log(state.data));
   request, and the last `unsubscribe` or the `signal` aborts it.
 - `error` receives what `client.query` would throw (`ApiError`,
   `ApiStatusError`, `ApiUnavailableError`, the signal's reason).
-- `getCurrentResult()` is the last state, `undefined` before the first part.
+- `getCurrentResult()` is the last state, `undefined` before the first part
+  and again once the last subscriber has left.
 - `error` and `complete` end the current run; `refetch` starts another, whose
   states reach the same listeners. A listener joining after a GraphQL error
   answer gets `error` alone, and `getCurrentResult()` keeps that state.
