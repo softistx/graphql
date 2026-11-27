@@ -33,13 +33,13 @@ export const gql = createGraphQLClient({
 
 // after
 import { createGraphQLClient } from '@softistx/graphql-client';
-import { createRivaClient } from '@softistx/riva';
+import { createRiva } from '@softistx/riva';
 import { graphqlClientTransport, provideGraphQL } from '@softistx/riva-graphql';
 
 const gql = createGraphQLClient({ url: 'https://api.example.com/graphql' });
 
-export const client = createRivaClient();
-provideGraphQL(client, graphqlClientTransport(gql));
+export const riva = createRiva();
+provideGraphQL(riva, graphqlClientTransport(gql));
 ```
 
 ```sh
@@ -73,8 +73,8 @@ export const renameBook = mutation(RENAME_BOOK_MUTATION, {
   invalidates: [book],
 });
 
-await book.ensure(client, { id: '1' });
-await renameBook.run(client, { id: '1', title: 'Dune' });
+await book.ensure(riva, { id: '1' });
+await renameBook.mutate(riva, { id: '1', title: 'Dune' });
 ```
 
 | graphql-client | riva-graphql |
@@ -82,13 +82,13 @@ await renameBook.run(client, { id: '1', title: 'Dune' });
 | `normalizedCache({ possibleTypes })` | `normalized({ possibleTypes })` from `@softistx/riva-graphql/cache` |
 | `normalizedCache({ keys })` | `normalized({ keys })` (`{ Type: (obj) => string }`), or `identify` to replace the identity rule |
 | `createGraphQLClient({ cache })` | `query(DOC, { cache })` and `mutation(DOC, { cache })`: the policy is per definition; share one `normalized()` between them |
-| `client.query(DOC, vars)` | `def.ensure(client, vars)`, read with `client.get(def, vars)` |
-| `client.mutate(DOC, vars)` | `def.run(client, vars)` |
+| `client.query(DOC, vars)` | `def.ensure(riva, vars)`, read with `riva.get(def, vars)` |
+| `client.mutate(DOC, vars)` | `def.mutate(riva, vars)` |
 | `fetchPolicy: 'cache-first'` (the default) | approximately `staleTime`: fresh data is served without a request |
-| `fetchPolicy: 'network-only'` | `def.invalidate(client, vars)` then `def.ensure(client, vars)` |
+| `fetchPolicy: 'network-only'` | `def.invalidate(riva, vars)` then `def.ensure(riva, vars)` |
 | `fetchPolicy: 'cache-only'`, `'no-cache'` | no documented riva equivalent |
 | `client.mutate(...)` updating cached queries | `mutation(DOC, { cache })`, `invalidates`, `updates(tx, data, vars)` or `optimistic(vars, tx)` |
-| `client.cache.read(...)`, `write(...)`, `evict(...)` | `readEntity(client, 'Type:id')`, `writeEntity` and `evict` from `@softistx/riva/entities` |
+| `client.cache.read(...)`, `write(...)`, `evict(...)` | `readEntity(riva, 'Type:id')`, `writeEntity` and `evict` from `@softistx/riva/entities` |
 | `client.cache.evict(...)` marking data stale | `invalidateEntity` from `@softistx/riva/entities` |
 | `client.cache.watchFragment(...)` | `useFragment<T>('Type:id')` from `@softistx/riva-react/entities` |
 | `client.cache.watch(...)`, `modify(...)`, `reset()`, `readFragment(...)` | no documented riva equivalent |
@@ -129,21 +129,21 @@ function Book({ id }: { id: string }) {
 import { RivaProvider, useMutation, useQuery } from '@softistx/riva-react';
 import { book, renameBook } from './definitions';
 
-<RivaProvider client={client}><Book id="1" /></RivaProvider>;
+<RivaProvider riva={riva}><Book id="1" /></RivaProvider>;
 
 function Book({ id }: { id: string }) {
   const { data, status, error, isFetching, refetch } = useQuery(book, { id });
-  const { run, isPending } = useMutation(renameBook);
-  // run({ id, title }).catch(() => {})
+  const { mutate, status: saving } = useMutation(renameBook);
+  // mutate({ id, title }).catch(() => {}); pending while saving === 'loading'
 }
 ```
 
 | graphql-client/react | riva-react |
 | --- | --- |
-| `GraphQLProvider client={gql}` | `RivaProvider client={client}` (a `RivaClient`) |
-| `useClient()` (a `GraphQLClient`) | `useClient()` (a `RivaClient`), for `def.invalidate(client, vars)` or `def.ensure(client, vars)` |
+| `GraphQLProvider client={gql}` | `RivaProvider riva={riva}` (a `Riva`) |
+| `useClient()` (a `GraphQLClient`) | `useRiva()` (a `Riva`), for `def.invalidate(riva, vars)` or `def.ensure(riva, vars)` |
 | `useQuery(DOC, vars)`: `{ data, error, loading, refetch }` | `useQuery(def, vars, opts?)`: `{ status, data, error, isFetching, updatedAt, refetch }`; `loading` is `status` (and `isFetching`); `opts`: `enabled`, `suspense` |
-| `useMutation(DOC)`: `[mutate, { loading }]` | `useMutation(def)`: `{ run, status, data, error, isPending, reset }`; `run` rejects, so catch it |
+| `useMutation(DOC)`: `[mutate, { loading }]` | `useMutation(def)`: `{ mutate, status, data, error, reset }` (no `isPending`: pending is `status === 'loading'`); `mutate` rejects, so catch it |
 | `useFragment(DOC, ref)` | `useFragment<T>('Type:id')` from `@softistx/riva-react/entities` (needs a query with `cache: normalized()`) |
 | `useSubscription(DOC, vars)` | no equivalent in riva's documented API: keep `client.subscribe` from graphql-client, which is not deprecated |
 
