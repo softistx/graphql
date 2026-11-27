@@ -1,5 +1,12 @@
 # @nxgt/graphql-codegen-msw
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [[`c3d77a2`](https://github.com/softistx/graphql/commit/c3d77a2a56226046071a6ab7727d26cebb868e02)]:
+  - @softistx/graphql-validation@0.11.0
+
 ## 0.5.0
 
 ### Minor Changes

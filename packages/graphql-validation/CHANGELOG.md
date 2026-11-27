@@ -1,5 +1,11 @@
 # @nxgt/graphql-validation
 
+## 0.11.0
+
+### Minor Changes
+
+- [#192](https://github.com/softistx/graphql/pull/192) [`c3d77a2`](https://github.com/softistx/graphql/commit/c3d77a2a56226046071a6ab7727d26cebb868e02) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `maxListCost` honours `@listSize(assumedSize: N)`. A list (or connection) field declaring it in the SDL and given none of the size arguments by the query is counted as `N`, in place of its SDL default and `defaultFirst`, so a nested read of small bounded lists is no longer refused as `QUERY_TOO_COSTLY`. A size argument the query gives still wins; `slicingArguments`, `sizedFields` and `requireOneSlicingArgument` are not read.
+
 ## 0.10.0
 
 ### Minor Changes
