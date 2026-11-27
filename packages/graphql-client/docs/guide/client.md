@@ -154,6 +154,10 @@ interface GraphQLClient<
     // NoInfer: the document alone sets the variables' type
     ...args: VariablesArgs<NoInfer<TVariables>, QueryOptions>
   ): Promise<TResult>;
+  watchQuery<TResult, TVariables>(
+    document: GraphQLDocument<TResult, TVariables>,
+    ...args: VariablesArgs<NoInfer<TVariables>, QueryOptions>
+  ): ObservableQuery<TResult, TVariables>; // see watchQuery, below
   mutate<TResult, TVariables>(
     document: GraphQLDocument<TResult, TVariables>,
     ...args: VariablesArgs<NoInfer<TVariables>, CallOptions>
@@ -207,6 +211,56 @@ A query that selects `@defer` or `@stream` is sent asking for
 part arrived, and an async iterable of each state as it arrives (`for await`,
 `dataState` `'streaming'` then `'complete'`), over one request. See
 [Incremental delivery](incremental.md).
+
+## watchQuery
+
+`client.watchQuery(document, variables?, options?)` returns an observable
+query: the way to show each part of a `@defer` or `@stream` query as it
+arrives without a `for await` loop (see
+[Incremental delivery](incremental.md#without-a-loop)). The options are
+`query`'s.
+
+```ts
+interface ObservableQuery<TResult, TVariables> {
+  subscribe(
+    observer:
+      | QueryObserver<TResult>
+      | ((result: IncrementalResult<TResult>) => void),
+  ): QuerySubscription; // { unsubscribe(): void }
+  getCurrentResult(): IncrementalResult<TResult> | undefined;
+  refetch(
+    variables?: Partial<TVariables>,
+  ): Promise<IncrementalResult<TResult> | undefined>;
+}
+
+interface QueryObserver<TResult> {
+  next?: (result: IncrementalResult<TResult>) => void;
+  error?: (error: unknown) => void;
+  complete?: () => void;
+}
+```
+
+```ts
+const watched = client.watchQuery(UserQuery, { id: '42' });
+const subscription = watched.subscribe((state) => console.log(state.data));
+```
+
+- `subscribe` emits each `IncrementalResult`; a plain query emits one
+  `'complete'` state, then `complete` is called. A function is a `next`.
+- Nothing is sent until the first `subscribe`; every subscriber shares one
+  request, and the last `unsubscribe` or the `signal` aborts it.
+- `error` receives what `client.query` would throw (`ApiError`,
+  `ApiStatusError`, `ApiUnavailableError`, the signal's reason).
+- `getCurrentResult()` is the last state, `undefined` before the first part
+  and again once the last subscriber has left.
+- `error` and `complete` end the current run; `refetch` starts another, whose
+  states reach the same listeners. A listener joining after a GraphQL error
+  answer gets `error` alone, and `getCurrentResult()` keeps that state.
+- A listener that throws is logged (`console.error`), never ending the
+  process or the other listeners.
+- `refetch(variables?)` sends the request again to the network, `variables`
+  merged over the current ones, and resolves with its last state (`undefined` when another run
+  or the last `unsubscribe` replaced it).
 
 ## Execute
 

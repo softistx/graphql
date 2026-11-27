@@ -19,6 +19,7 @@ import {
 } from './run';
 import type { Transport } from './send';
 import { EventSubscription, type OnFailure } from './subscribe';
+import { watchQuery } from './watch-query';
 
 /**
  * A client over its own httpyz client (`url`) or the application's (`http`).
@@ -53,6 +54,8 @@ export function createGraphQLClient(
 	return {
 		query: (document, ...[variables, call]) =>
 			queryCall(context, document, variables, call) as QueryCall<never>,
+		watchQuery: (document, ...[variables, call]) =>
+			watchQuery(context, document, variables, call) as never,
 		mutate: (document, ...[variables, call]) =>
 			run(context, document, 'mutation', variables, call) as Promise<never>,
 		// async: a document refused here rejects, as `query` and `mutate` do.

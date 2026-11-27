@@ -206,16 +206,15 @@ when the loop starts, and the connection closes on `complete`, `close()`,
 
 ### `@defer` and `@stream`
 
-A query with `@defer` or `@stream` is sent asking for `multipart/mixed`;
-`client.query` returns one value that is both a promise and an async
-iterable, as in Apollo Client. Awaited, it resolves with the whole merged
-result. Iterated, it yields each state as a part arrives
+A query with `@defer` or `@stream` is sent asking for `multipart/mixed`.
+`client.watchQuery` shows each part as it arrives without a loop, as Apollo
+Client's `watchQuery` does: `subscribe` a callback and render each state
 (`IncrementalResult`: `data`, `errors` and `dataState`, `data` typed as the
-document in both, `'streaming'` until the last state, which is `'complete'`).
-The request is sent once, whichever way you read it. A `break` out of the loop
-closes the request unless the call is also awaited, and a `signal` always
-aborts it. `useQuery` renders per
-part, stays `loading` until the last one and returns `dataState`.
+document, `'streaming'` until the last state, which is `'complete'`). Nothing
+is sent until the first `subscribe`; every subscriber shares the one request,
+and the last `unsubscribe` (or a `signal`) aborts it. A plain query emits one
+`'complete'` state. A GraphQL error answer or a failure reaches `error` as
+`client.query` would throw it.
 
 ```ts
 import { createGraphQLClient } from '@softistx/graphql-client';
@@ -232,10 +231,32 @@ const ProfileQuery = graphql(`
   }
 `);
 
+const watched = client.watchQuery(ProfileQuery);
+const subscription = watched.subscribe({
+  next: (state) => {
+    // data is typed whole, but me.posts may be missing until its part arrives
+    console.log(state.data.me.id, state.dataState);
+  },
+  error: (error) => console.error(error),
+});
+
+watched.getCurrentResult(); // the last state; undefined before the first part and again once the last subscriber has left
+await watched.refetch(); // the request again
+subscription.unsubscribe(); // the last unsubscribe aborts the request
+```
+
+`client.query` still returns one value that is both a promise and an async
+iterable. Awaited, it resolves with the whole merged result. Iterated with
+`for await`, it yields the same states. The request is sent once, whichever
+way you read it. A `break` out of the loop closes the request unless the call
+is also awaited, and a `signal` always aborts it. `useQuery` renders per
+part, stays `loading` until the last one and returns `dataState`.
+
+```ts
 // The whole result, as for any query.
 const { me } = await client.query(ProfileQuery);
 
-// Or each state as its part arrives.
+// Or each state as its part arrives, in a loop.
 for await (const state of client.query(ProfileQuery)) {
   if (state.dataState === 'streaming') {
     // data is typed whole, but me.posts may be missing at run time until its part arrives

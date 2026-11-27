@@ -38,6 +38,12 @@ Candidates, not commitments.
 
 In the next minor.
 
+- **`client.watchQuery`, an observable query.** Subscribe a callback (or
+  `{ next, error, complete }`) and render each `@defer` / `@stream` state as
+  its part arrives, without a `for await` loop; `getCurrentResult()` and
+  `refetch(variables?)` come with it. The request starts at the first
+  subscriber, is shared, and is aborted by the last `unsubscribe` or a
+  `signal`.
 - **One API for `@defer` and `@stream`, as Apollo Client's.** `client.query`
   returns a value that is both a promise (the whole result) and an async
   iterable of the merged states `{ data, errors, dataState }`, over one

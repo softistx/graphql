@@ -46,3 +46,8 @@ export type {
 	VariablesArgs,
 } from './options';
 export type { PersistedQueries } from './persisted';
+export type {
+	ObservableQuery,
+	QueryObserver,
+	QuerySubscription,
+} from './watch-query';

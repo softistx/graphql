@@ -341,3 +341,15 @@ export const narrowing = async (client: GraphQLClient) => {
 		}
 	}
 };
+
+export function watchTypes() {
+	const watched = client.watchQuery(Rename, { name: 'a' });
+	void watched.refetch({ name: 'b' });
+	void watched.refetch();
+	// @ts-expect-error: Rename requires its variables
+	client.watchQuery(Rename);
+	// @ts-expect-error: a variable the document does not declare
+	client.watchQuery(Rename, { name: 'a', extra: 1 });
+	// @ts-expect-error: a refetch variable of the wrong type
+	void watched.refetch({ name: 1 });
+}
