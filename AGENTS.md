@@ -648,6 +648,8 @@ packages/graphql-client/src/
                  reads the preset's documents (the cache walks the DocumentNode they return)
   errors.ts      ApiError, ApiErrorExtensions (an interface: apps merge into it),
                  ApiStatusError, ApiUnavailableError, isApiError, CacheMissError
+  watch-query.ts watchQuery: the observable query over queryCall (subscribe, getCurrentResult,
+                 refetch), one shared request per WatchedQuery
   incremental/   `@defer` and `@stream` over multipart/mixed
     detect.ts      isIncremental: a document selecting @defer or @stream, cached per DocumentNode
     multipart.ts   readParts: a streaming multipart/mixed reader (boundary, chunk cuts, parts handed
@@ -990,6 +992,25 @@ packages/graphql-client/test/
   `DOMException` never matches; an older copy's body-read timeout is
   `isBodyTimeout`'s own check.
   `transport.spec.ts` throws look-alike plain errors from an httpyz middleware (`use`).
+- **`watchQuery`'s promises** (`watch-query.ts`), each pinned by a spec in
+  `watch-query.spec.ts`:
+  - **Lazy and shared**: nothing is sent before the first `subscribe`; the
+    subscribers share one request, and one joining a running or ended run is
+    replayed its state, never a second request. A listener-less `refetch`
+    followed by `subscribe` is replayed too.
+  - **Aborted by the last unsubscribe**: an earlier one aborts nothing; once
+    everyone has left, a later `subscribe` sends again.
+  - **Listeners are kept after the end**: `complete` and `error` end a run,
+    not the listeners, so `refetch` reaches them. A refetch goes to the
+    network (`network-only`, `no-cache` kept), the running run being stale.
+  - **`error` is what `client.query` rejects with**: taken from the call's own
+    rejection (`ApiError` with its status and `httpStatus`,
+    `ApiStatusError`, `ApiUnavailableError('invalid-response')` for an empty
+    stream, a signal's reason), never rebuilt. A refused state reaches
+    `error` alone and stays in `getCurrentResult()`.
+  - **A listener's throw never ends the process**: it goes to `logError`,
+    inside a try/catch, and the other listeners still run. Never a throw
+    from `queueMicrotask`.
 
 ## @softistx/graphql-codegen-msw
 

@@ -242,7 +242,7 @@ interface QueryObserver<TResult> {
 
 ```ts
 const watched = client.watchQuery(UserQuery, { id: '42' });
-const subscription = watched.subscribe((state) => render(state.data));
+const subscription = watched.subscribe((state) => console.log(state.data));
 ```
 
 - `subscribe` emits each `IncrementalResult`; a plain query emits one
@@ -252,8 +252,13 @@ const subscription = watched.subscribe((state) => render(state.data));
 - `error` receives what `client.query` would throw (`ApiError`,
   `ApiStatusError`, `ApiUnavailableError`, the signal's reason).
 - `getCurrentResult()` is the last state, `undefined` before the first part.
-- `refetch(variables?)` sends the request again, `variables` merged over the
-  current ones, and resolves with its last state (`undefined` when another run
+- `error` and `complete` end the current run; `refetch` starts another, whose
+  states reach the same listeners. A listener joining after a GraphQL error
+  answer gets `error` alone, and `getCurrentResult()` keeps that state.
+- A listener that throws is logged (`console.error`), never ending the
+  process or the other listeners.
+- `refetch(variables?)` sends the request again to the network, `variables`
+  merged over the current ones, and resolves with its last state (`undefined` when another run
   or the last `unsubscribe` replaced it).
 
 ## Execute

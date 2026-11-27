@@ -233,11 +233,11 @@ const ProfileQuery = graphql(`
 
 const watched = client.watchQuery(ProfileQuery);
 const subscription = watched.subscribe({
-	next: (state) => {
-		// data is typed whole, but me.posts may be missing until its part arrives
-		render(state.data.me, state.dataState);
-	},
-	error: (error) => showError(error),
+  next: (state) => {
+    // data is typed whole, but me.posts may be missing until its part arrives
+    console.log(state.data.me.id, state.dataState);
+  },
+  error: (error) => console.error(error),
 });
 
 watched.getCurrentResult(); // the last state, undefined before the first part
@@ -258,11 +258,12 @@ const { me } = await client.query(ProfileQuery);
 
 // Or each state as its part arrives, in a loop.
 for await (const state of client.query(ProfileQuery)) {
-	if (state.dataState === 'streaming') {
-		console.log(state.data.me.id);
-	} else {
-		console.log(state.data.me.posts.length);
-	}
+  if (state.dataState === 'streaming') {
+    // data is typed whole, but me.posts may be missing at run time until its part arrives
+    console.log(state.data.me.id);
+  } else {
+    console.log(state.data.me.posts.length);
+  }
 }
 ```
 

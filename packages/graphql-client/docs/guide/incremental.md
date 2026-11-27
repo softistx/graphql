@@ -32,12 +32,12 @@ callback and render each state, with no `for await`.
 const watched = client.watchQuery(ProfileQuery);
 
 const subscription = watched.subscribe({
-	next: (state) => {
-		// Called once per part: 'streaming' until the last, then 'complete'.
-		render(state.data, state.dataState);
-	},
-	error: (error) => showError(error), // what `client.query` would throw
-	complete: () => console.log('all parts received'),
+  next: (state) => {
+    // Called once per part: 'streaming' until the last, then 'complete'.
+    console.log(state.dataState, state.data);
+  },
+  error: (error) => console.error(error), // what `client.query` rejects with
+  complete: () => console.log('all parts received'),
 });
 
 watched.getCurrentResult(); // the last state, undefined before the first part
@@ -58,8 +58,9 @@ subscription.unsubscribe(); // the last one to leave aborts the request
   part without data) and a GraphQL error answer reach `error` as an
   `ApiError`, as `await client.query(...)` would throw them. The errors of a
   part that is not the last stay in the state's `errors`.
-- **`refetch(variables?)`** aborts the running request and sends it again,
-  `variables` merged over the current ones. Its states go to the current
+- **`refetch(variables?)`** aborts the running request and sends it again to
+  the network (`network-only`; `no-cache` stays), `variables` merged over the
+  current ones. Its states go to the current
   subscribers, and the returned promise resolves with its last state or
   rejects with its error. Subscribers stay after `complete` or `error`, so a
   refetch reaches them; once the last one has left, the next `subscribe`

@@ -1,15 +1,16 @@
 import { ApiError } from './errors';
 import type { IncrementalResult } from './incremental/result';
 import type { QueryOptions } from './options';
+import { logError } from './report';
 import { type AnyDocument, type ClientContext, queryCall } from './run';
 
 /** What a watched query calls: each state, a failure, the end. */
 export interface QueryObserver<TResult> {
 	/** Each state as its parts arrive; a plain query yields one `'complete'` state. */
 	next?: (result: IncrementalResult<TResult>) => void;
-	/** The failure `client.query` would throw. The query is over. */
+	/** The failure `client.query` rejects with. This run is over; `refetch` starts another, whose states reach you too. */
 	error?: (error: unknown) => void;
-	/** The last state was delivered. The query is over. */
+	/** The last state was delivered. This run is over; `refetch` starts another, whose states reach you too. */
 	complete?: () => void;
 }
 
@@ -52,21 +53,21 @@ export interface ObservableQuery<TResult, TVariables> {
 	): Promise<IncrementalResult<TResult> | undefined>;
 }
 
-/** The state of a query that is over, with its GraphQL errors: what `query` throws. */
-function refusalOf(result: IncrementalResult<unknown>): ApiError | undefined {
-	return result.dataState === 'complete' && result.errors.length > 0
-		? new ApiError(result.errors, result.data, 200)
-		: undefined;
+/** Whether a state is a query that is over with GraphQL errors: one `query` rejects. */
+function isRefused(result: IncrementalResult<unknown>): boolean {
+	return result.dataState === 'complete' && result.errors.length > 0;
 }
 
-/** A listener's own failure is reported, never allowed to stop the others. */
+/** A listener's own failure is logged, never allowed to stop the others or the process. */
 function guarded(call: () => void): void {
 	try {
 		call();
 	} catch (error) {
-		queueMicrotask(() => {
-			throw error;
-		});
+		try {
+			logError(error);
+		} catch {
+			// Nothing a listener does may end the process.
+		}
 	}
 }
 
@@ -103,10 +104,10 @@ class WatchedQuery<TResult, TVariables>
 	): QuerySubscription {
 		const listener =
 			typeof observer === 'function' ? { next: observer } : observer;
-		const first = this.#observers.size === 0;
 		this.#observers.add(listener);
-		if (first) void this.#run().catch(() => {});
-		else this.#replay(listener);
+		// A run is going on or has ended (even listener-less): replay it.
+		if (this.#running || this.#outcome) this.#replay(listener);
+		else void this.#run(false).catch(() => {});
 		return {
 			unsubscribe: () => {
 				if (!this.#observers.delete(listener)) return;
@@ -118,7 +119,8 @@ class WatchedQuery<TResult, TVariables>
 	/** What a listener joining a request already running or ended missed. */
 	#replay(listener: QueryObserver<TResult>): void {
 		const current = this.#current;
-		if (current) guarded(() => listener.next?.(current));
+		// A refused state reaches `error` alone; `getCurrentResult` still holds it.
+		if (current && !isRefused(current)) guarded(() => listener.next?.(current));
 		const outcome = this.#outcome;
 		if (outcome === 'complete') guarded(() => listener.complete?.());
 		else if (outcome) guarded(() => listener.error?.(outcome.error));
@@ -133,26 +135,38 @@ class WatchedQuery<TResult, TVariables>
 	): Promise<IncrementalResult<TResult> | undefined> {
 		if (variables)
 			this.#variables = { ...(this.#variables as object), ...variables };
-		return this.#run();
+		return this.#run(true);
 	}
 
 	#abandon(): void {
 		const running = this.#running;
 		this.#running = undefined;
+		this.#outcome = undefined;
+		this.#current = undefined;
 		running?.abort();
 	}
 
 	/** Reads one request to its end, the states going to the listeners. */
-	async #run(): Promise<IncrementalResult<TResult> | undefined> {
+	async #run(again: boolean): Promise<IncrementalResult<TResult> | undefined> {
 		this.#running?.abort();
 		this.#outcome = undefined;
 		const run = new AbortController();
 		this.#running = run;
 		const { signal } = this.#options;
+		const { fetchPolicy } = this.#options;
 		const call = queryCall(this.#context, this.#document, this.#variables, {
 			...this.#options,
+			// A refetch goes to the network, as `useQuery`'s does.
+			...(again && {
+				fetchPolicy: fetchPolicy === 'no-cache' ? 'no-cache' : 'network-only',
+			}),
 			signal: signal ? AbortSignal.any([signal, run.signal]) : run.signal,
 		});
+		// What `client.query` rejects with, from the same request.
+		const settled = call.then(
+			() => undefined,
+			(error: unknown) => ({ error }),
+		);
 		let last: IncrementalResult<TResult> | undefined;
 		try {
 			for await (const state of call) {
@@ -160,11 +174,20 @@ class WatchedQuery<TResult, TVariables>
 				if (this.#running !== run) return undefined;
 				last = state as IncrementalResult<TResult>;
 				this.#current = last;
-				const refusal = refusalOf(last);
-				if (refusal) throw refusal;
+				if (isRefused(last)) {
+					const failure = await settled;
+					throw failure
+						? failure.error
+						: new ApiError(last.errors, last.data, 200);
+				}
 				this.#emit((observer) =>
 					observer.next?.(state as IncrementalResult<TResult>),
 				);
+			}
+			if (!last) {
+				// No state at all: the rejection `client.query` has for it.
+				const failure = await settled;
+				if (failure) throw failure.error;
 			}
 		} catch (error) {
 			if (this.#running !== run) return undefined;

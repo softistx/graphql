@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { parse } from 'graphql';
+import { normalizedCache } from './cache/normalized-cache';
 import { createGraphQLClient } from './client';
-import { ApiError, ApiStatusError } from './errors';
+import { ApiError, ApiStatusError, ApiUnavailableError } from './errors';
 import type { IncrementalResult } from './incremental/result';
 
 type Data = { user: { id: string; name?: string } };
@@ -248,5 +249,226 @@ describe('getCurrentResult', () => {
 		watched.subscribe(() => {});
 		await tick();
 		expect(watched.getCurrentResult()?.dataState).toBe('complete');
+	});
+});
+
+const plainAnswer = () => Response.json({ data: { user: { id: '1' } } });
+
+describe('a listener that throws', () => {
+	test('is logged and leaves the others and the process running', async () => {
+		const logged = spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const api = server(plainAnswer);
+			const watched = clientOf(api).watchQuery(PlainQuery);
+			const seen: string[] = [];
+			let completed = 0;
+			watched.subscribe({
+				next: () => {
+					throw new Error('boom');
+				},
+				complete: () => {
+					throw new Error('boom again');
+				},
+			});
+			watched.subscribe({
+				next: (s) => seen.push(s.dataState),
+				complete: () => completed++,
+			});
+			await tick();
+			expect(seen).toEqual(['complete']);
+			expect(completed).toBe(1);
+			expect(logged).toHaveBeenCalledTimes(2);
+		} finally {
+			logged.mockRestore();
+		}
+	});
+});
+
+describe('the error of a refused run', () => {
+	test('is what client.query rejects with, status and httpStatus', async () => {
+		const answer = () =>
+			Response.json(
+				{ data: null, errors: [{ message: 'bad gateway' }] },
+				{ status: 502 },
+			);
+		const queried = await clientOf(server(answer))
+			.query(PlainQuery)
+			.catch((e: unknown) => e);
+		const watched = clientOf(server(answer)).watchQuery(PlainQuery);
+		const errors: unknown[] = [];
+		watched.subscribe({ error: (e) => errors.push(e) });
+		await tick();
+		const got = errors[0] as ApiError;
+		expect(got).toBeInstanceOf(ApiError);
+		expect(got.status).toBe((queried as ApiError).status);
+		expect(got.httpStatus).toBe(502);
+		expect(got.httpStatus).toBe((queried as ApiError).httpStatus);
+	});
+
+	test('reaches a late subscriber as error alone, current result kept', async () => {
+		const api = server(() =>
+			Response.json({ data: null, errors: [{ message: 'nope' }] }),
+		);
+		const watched = clientOf(api).watchQuery(PlainQuery);
+		watched.subscribe({ error: () => {} });
+		await tick();
+		const states: unknown[] = [];
+		const errors: unknown[] = [];
+		watched.subscribe({
+			next: (s) => states.push(s),
+			error: (e) => errors.push(e),
+		});
+		expect(states).toEqual([]);
+		expect(errors).toHaveLength(1);
+		expect(watched.getCurrentResult()?.errors).toHaveLength(1);
+	});
+
+	test('a deferred query whose final state has errors ends in error', async () => {
+		const feed = live();
+		const api = server(() => feed.response);
+		const watched = clientOf(api).watchQuery(DeferredQuery);
+		const states: string[] = [];
+		const errors: unknown[] = [];
+		watched.subscribe({
+			next: (s) => states.push(s.dataState),
+			error: (e) => errors.push(e),
+		});
+		feed.write(`---${part(first)}`);
+		feed.write(
+			part({
+				completed: [{ id: '0', errors: [{ message: 'late failure' }] }],
+				hasNext: false,
+			}),
+		);
+		feed.write('--\r\n');
+		feed.close();
+		await tick();
+		expect(states).toEqual(['streaming']);
+		expect(errors[0]).toBeInstanceOf(ApiError);
+	});
+
+	test('an empty stream is the invalid-response error query throws', async () => {
+		const feed = live();
+		const api = server(() => feed.response);
+		const watched = clientOf(api).watchQuery(DeferredQuery);
+		const errors: unknown[] = [];
+		let completed = 0;
+		watched.subscribe({
+			error: (e) => errors.push(e),
+			complete: () => completed++,
+		});
+		feed.write('--\r\n');
+		feed.close();
+		await tick();
+		expect(completed).toBe(0);
+		expect(errors[0]).toBeInstanceOf(ApiUnavailableError);
+	});
+
+	test('an already aborted signal reaches error without a state', async () => {
+		const api = server(plainAnswer);
+		const watched = clientOf(api).watchQuery(PlainQuery, undefined, {
+			signal: AbortSignal.abort(new Error('early')),
+		});
+		const errors: unknown[] = [];
+		const states: unknown[] = [];
+		watched.subscribe({
+			next: (s) => states.push(s),
+			error: (e) => errors.push(e),
+		});
+		await tick();
+		expect(states).toEqual([]);
+		expect((errors[0] as Error).message).toBe('early');
+	});
+});
+
+describe('refetch in detail', () => {
+	test('goes to the network even when the cache holds the answer', async () => {
+		let n = 0;
+		const api = server(() =>
+			Response.json({ data: { user: { id: '1', name: `n${++n}` } } }),
+		);
+		const client = createGraphQLClient({
+			url: 'https://api.test/graphql',
+			fetch: api.fetch,
+			cache: normalizedCache(),
+		});
+		const Named = parse(
+			'query Named { user { id name } }',
+		) as TypedDocumentNode<Data, NoVariables>;
+		await client.query(Named);
+		const watched = client.watchQuery(Named);
+		watched.subscribe(() => {});
+		await tick();
+		const before = api.sent.length;
+		const result = await watched.refetch();
+		expect(api.sent.length).toBe(before + 1);
+		expect(result?.data.user.name).toBe(`n${n}`);
+	});
+
+	test('a refetch racing a running one wins, the first resolving undefined', async () => {
+		const feeds = [live(), live()];
+		const api = server(
+			(count) => (feeds[count - 1] as ReturnType<typeof live>).response,
+		);
+		const watched = clientOf(api).watchQuery(DeferredQuery);
+		const states: string[] = [];
+		watched.subscribe((s) => states.push(s.dataState));
+		await tick();
+		const second$ = watched.refetch();
+		await tick();
+		expect(api.sent).toHaveLength(2);
+		const feed = feeds[1] as ReturnType<typeof live>;
+		feed.write(`---${part(first)}`);
+		feed.write(part(second));
+		feed.write('--\r\n');
+		feed.close();
+		expect((await second$)?.dataState).toBe('complete');
+		expect(states).toEqual(['streaming', 'complete']);
+	});
+
+	test('the last unsubscribe during a refetch aborts it and resolves undefined', async () => {
+		const feed = live();
+		const api = server((count) =>
+			count === 1 ? plainAnswer() : feed.response,
+		);
+		const watched = clientOf(api).watchQuery(DeferredQuery);
+		const sub = watched.subscribe(() => {});
+		await tick();
+		const pending = watched.refetch();
+		await tick();
+		sub.unsubscribe();
+		await tick();
+		expect(api.sent[1]?.signal.aborted).toBe(true);
+		expect(await pending).toBeUndefined();
+	});
+
+	test('with no listener still updates getCurrentResult, and subscribe then replays it', async () => {
+		const api = server(plainAnswer);
+		const watched = clientOf(api).watchQuery(PlainQuery);
+		const result = await watched.refetch();
+		expect(result?.dataState).toBe('complete');
+		expect(watched.getCurrentResult()).toEqual(result);
+		const seen: unknown[] = [];
+		let completed = 0;
+		watched.subscribe({
+			next: (s) => seen.push(s),
+			complete: () => completed++,
+		});
+		expect(seen).toEqual([result]);
+		expect(completed).toBe(1);
+		expect(api.sent).toHaveLength(1);
+	});
+
+	test('subscribing after everyone left sends the request again', async () => {
+		const api = server(plainAnswer);
+		const watched = clientOf(api).watchQuery(PlainQuery);
+		const gone = watched.subscribe(() => {});
+		await tick();
+		gone.unsubscribe();
+		const seen: unknown[] = [];
+		watched.subscribe((s) => seen.push(s));
+		await tick();
+		expect(api.sent).toHaveLength(2);
+		expect(seen).toHaveLength(1);
 	});
 });
