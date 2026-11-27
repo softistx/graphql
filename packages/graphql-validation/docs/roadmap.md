@@ -19,6 +19,8 @@ Nothing planned yet.
 
 ## Shipped
 
+- **`@listSize(assumedSize)`** — `maxListCost` counts a list declaring it, with
+  no size argument given, as that size.
 - **Constraint refusals as invalid input** — `invalidInputOf` converts a
   `@constraint` `BAD_USER_INPUT` refusal into `invalidInputError`, with the
   declared value as `params`.

@@ -190,6 +190,8 @@ type Chapter {
 # { chapter { sections(first: 50) { id } } } sections sized 50: a given size argument wins
 ```
 
+- `assumedSize` is trusted: a value below the real length lowers the cost,
+  even under a larger SDL default, so declare what the field really returns.
 - A size argument the query gives (`first: 2`, a variable) is read as usual and
   `assumedSize` is ignored, so a client cannot go under its own slice.
 - On an interface, `assumedSize` counts only when the interface's field and

@@ -22,7 +22,14 @@ const schema = buildSchema(/* GraphQL */ `
 	interface Node { kids: [Range!]! }
 	type Folder implements Node { kids: [Range!]! @listSize(assumedSize: 2) }
 	type Bin implements Node { kids: [Range!]! }
+	type Edge { node: Range! }
+	type Connection { edges: [Edge!]! }
+	interface Tagged { tags: [Range!]! @listSize(assumedSize: 2) }
+	type Red implements Tagged { tags: [Range!]! @listSize(assumedSize: 2) }
+	type Blue implements Tagged { tags: [Range!]! @listSize(assumedSize: 6) }
 	type Query {
+		conn: Connection @listSize(assumedSize: 4)
+		tagged: [Tagged!]! @listSize(assumedSize: 1)
 		chapters: [Chapter!]! @listSize(assumedSize: 20)
 		chapter: Chapter
 		nodes: [Node!]! @listSize(assumedSize: 1)
@@ -38,7 +45,7 @@ function costOf(source: string): number {
 
 describe('maxListCost and @listSize', () => {
 	test('a field with assumedSize and no slicing argument counts as that size', () => {
-		// 1 + 5 * 1 (id) ... ranges is a list of 5 under section
+		// chapter 1, sections 1 + 1 slice, ranges 1 + 5 ids
 		expect(costOf('{ chapter { sections(first: 1) { ranges { id } } } }')).toBe(
 			1 + (1 + 1 * (1 + 5 * 1)),
 		);
@@ -68,5 +75,24 @@ describe('maxListCost and @listSize', () => {
 	test('on an interface the largest of the possible types counts', () => {
 		// Bin.kids has no directive: defaultFirst 100 wins over Folder's 2
 		expect(costOf('{ nodes { kids { id } } }')).toBe(1 + 1 * (1 + 100 * 1));
+	});
+
+	test('a connection field handing assumedSize to its edges', () => {
+		// conn 1 + edges (1 + 4 * (node 1 + id 1))
+		expect(costOf('{ conn { edges { node { id } } } }')).toBe(1 + (1 + 4 * 2));
+	});
+
+	test('on an interface every definition carrying it, the largest counts', () => {
+		// tagged 1 + 1 * (tags 1 + 6 ids)
+		expect(costOf('{ tagged { tags { id } } }')).toBe(1 + 1 * (1 + 6 * 1));
+	});
+
+	test('assumedSize 0 counts as an empty list', () => {
+		const zero = buildSchema(`
+			directive @listSize(assumedSize: Int) on FIELD_DEFINITION
+			type Query { a: [Query!]! @listSize(assumedSize: 0) id: ID }
+		`);
+		const [error] = check('{ a { id } }', [maxListCost(options)], zero);
+		expect(limitOf(error).cost).toBe(1);
 	});
 });
