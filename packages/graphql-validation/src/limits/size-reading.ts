@@ -1,4 +1,4 @@
-import type { GraphQLArgument, ValueNode } from 'graphql';
+import type { GraphQLArgument, GraphQLField, ValueNode } from 'graphql';
 import { CEILING } from './describe';
 
 const CANONICAL_INTEGER = /^(0|[1-9]\d*)$/;
@@ -93,4 +93,21 @@ export function constraintMaxOf(
 		}
 	}
 	return largest;
+}
+
+/**
+ * The `assumedSize` of a field's `@listSize` directive (IBM GraphQL cost
+ * spec), as a size. Read from the SDL node, so a code-first field declares
+ * none; a non-integer or negative value says nothing.
+ */
+export function assumedSizeOf(
+	field: GraphQLField<unknown, unknown>,
+): number | undefined {
+	const directive = field.astNode?.directives?.find(
+		(node) => node.name.value === 'listSize',
+	);
+	const node = directive?.arguments?.find(
+		(argument) => argument.name.value === 'assumedSize',
+	);
+	return node?.value.kind === 'IntValue' ? literalSize(node.value) : undefined;
 }

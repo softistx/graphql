@@ -173,6 +173,36 @@ A negative number is therefore never taken as a size: no subtree costs less than
 nothing, and `items(first: -1000)` next to an expensive sibling cannot cancel
 the sibling's cost.
 
+### `@listSize(assumedSize:)`
+
+A schema can say how long a list usually is with the `@listSize` directive of
+the IBM GraphQL cost specification (declare it yourself: `directive @listSize(assumedSize: Int,
+slicingArguments: [String!], sizedFields: [String!], requireOneSlicingArgument: Boolean = true) on
+FIELD_DEFINITION`). When a field carries `assumedSize: N` and the query gives
+**none** of the size arguments, the rule counts the field as `N`, in place of
+its SDL default and of `defaultFirst`:
+
+```graphql
+type Chapter {
+  sections(first: Int): [Section!]! @listSize(assumedSize: 10)
+}
+# { chapter { sections { id } } }          sections sized 10
+# { chapter { sections(first: 50) { id } } } sections sized 50: a given size argument wins
+```
+
+- A size argument the query gives (`first: 2`, a variable) is read as usual and
+  `assumedSize` is ignored, so a client cannot go under its own slice.
+- On an interface, `assumedSize` counts only when the interface's field and
+  every possible type's carry it (the largest wins); otherwise the usual
+  reading applies, since the query cannot say which type comes back.
+- A field returning an object (a connection) that carries `assumedSize` hands
+  it to the lists selected below it, as a given `first` would.
+- The directive is read from the SDL (`buildSchema`, `makeExecutableSchema`);
+  a code-first field has no SDL node and declares none.
+- `slicingArguments`, `sizedFields` and `requireOneSlicingArgument` are not
+  read: the size arguments are `sizeArguments` of the rule, and the rule does
+  not refuse a query for lacking one.
+
 ### Variables
 
 The client can send any value the argument accepts, so a size given as a

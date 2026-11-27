@@ -435,7 +435,9 @@ declaring none directly under it, see
 [Relay connections](guide/query-limits.md#relay-connections).
 
 **Fix:** ask for fewer items with a literal `first`, lower the `@constraint(max)`
-of a size argument, or raise `budget`. A query on an interface or a union is
+of a size argument, declare `@listSize(assumedSize: N)` on a list that is
+really short (counted as `N` when the query gives no size argument, see
+[`@listSize`](guide/query-limits.md#listsizeassumedsize)), or raise `budget`. A query on an interface or a union is
 overestimated (every branch is summed).
 
 ### `Operation "Name" selects 4000 fields, more than the 500 allowed`
