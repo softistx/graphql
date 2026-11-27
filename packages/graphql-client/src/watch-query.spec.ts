@@ -205,7 +205,7 @@ describe('refetch', () => {
 		expect(result?.data.user.id).toBe('2');
 		expect(ids).toEqual(['1', 'late1', '2', 'late2']);
 		expect(
-			api.sent.map((s) => (s.body.variables as { id: string }).id),
+			api.sent.map((s) => (s.body['variables'] as { id: string }).id),
 		).toEqual(['a', 'b']);
 		expect(watched.getCurrentResult()?.data.user.id).toBe('2');
 	});
