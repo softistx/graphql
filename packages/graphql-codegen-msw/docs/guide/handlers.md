@@ -373,7 +373,8 @@ has no `params`: the bound or the format is not written. These codes are the
 ones the API the mocks stand in for answers; a new param would be an addition,
 a changed code a breaking change. The codes are `@softistx/graphql-validation`'s
 `fieldIssueOf`, so a server that answers its own Zod parses with it answers
-the same fields.
+the same codes. The limits come from the default only: a custom `invalidInput`
+built on `fieldIssueOf` adds them itself.
 
 Each field's path starts at the variable's name, since the handler parses
 the variables: `inputPath` drops a leading `input` only. It matches the
@@ -479,7 +480,7 @@ import {
 } from '@softistx/graphql-codegen-msw/runtime';
 import { translate } from '../i18n';
 
-/** A custom shape, here a number's bound as a param (a string's length already carries its own). */
+/** A custom shape, here a number's bound as a param (the default adds a string's length limit; a function of yours does not). */
 export const invalidInput: InvalidInput = (issues) => ({
 	error: invalidInputError(
 		issues.map((issue) => {
