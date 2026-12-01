@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/graphql-codegen-msw",
-	"version": "0.6.0",
+	"version": "0.6.1",
 	"description": "A graphql-codegen plugin that writes one typed msw 3 handler per named query, mutation and subscription, its variables checked by the Zod schemas of @softistx/graphql-codegen-zod and an invalid input answered as your API answers it",
 	"license": "MIT",
 	"type": "module",

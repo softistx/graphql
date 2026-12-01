@@ -1,6 +1,6 @@
 {
 	"name": "@softistx/graphql-client",
-	"version": "0.13.0",
+	"version": "0.13.1",
 	"description": "A typed GraphQL client for the client preset's TypedDocumentNode or TypedDocumentString, built on @nxgt/httpyz",
 	"license": "MIT",
 	"type": "module",
