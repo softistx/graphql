@@ -43,7 +43,7 @@
     },
     "packages/graphql-codegen-msw": {
       "name": "@softistx/graphql-codegen-msw",
-      "version": "0.5.1",
+      "version": "0.6.0",
       "dependencies": {
         "@softistx/graphql-validation": "workspace:^",
         "change-case": "^5.4.4",
