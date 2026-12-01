@@ -1,5 +1,11 @@
 # @nxgt/graphql-scalars
 
+## 0.8.1
+
+### Patch Changes
+
+- [#199](https://github.com/softistx/graphql/pull/199) [`ae96f1f`](https://github.com/softistx/graphql/commit/ae96f1fe5c29baa697a501cc72db72ce3be9239a) Thanks [@SteveGT96](https://github.com/SteveGT96)! - publish publicly on npmjs
+
 ## 0.8.0
 
 ### Minor Changes
