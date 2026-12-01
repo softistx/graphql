@@ -29,6 +29,9 @@ Candidates, not commitments.
 
 ## Shipped
 
+- **A string's limit in the default refusal** — `invalidInputRefusal` carries
+  `{ max }` / `{ min }` as `params` on a string length field, as an API built on
+  `@softistx/graphql-validation` reshapes it; no wrap needed.
 - **Incremental delivery** — a query or mutation handler answers `@defer` and
   `@stream` over `multipart/mixed` (graphql 17's incremental format, as
   `@softistx/graphql-client`'s iterated `query` reads it) when given

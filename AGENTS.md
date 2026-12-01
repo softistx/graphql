@@ -262,7 +262,8 @@ packages/graphql-validation/src/
                            one 400 with a list of fields, built by hand; never raised by
                            withValidation or validated
   field-issue-of.ts        fieldIssueOf, FIELD_CODES: a Zod issue as one of those fields,
-                           the mapping codegen-msw's default refusal applies
+                           the codes codegen-msw's default refusal applies
+                           (it adds a string length's {max}/{min} params itself)
   invalid-input-of.ts      invalidInputOf: a @constraint BAD_USER_INPUT refusal as
                            invalidInputError, same codes as fieldIssueOf plus params
   limits/                  maxDepth, maxListCost and maxFields, one validation rule per file, a spec
@@ -1127,7 +1128,10 @@ packages/graphql-codegen-msw/test/
   field per Zod issue in Zod's order, each through `@softistx/graphql-validation`'s
   `fieldIssueOf`: the codes are that package's invariant, never written here
   again, so a server mapping its own Zod parses with it answers the same
-  fields. A field's path starts at the variable's name (the handler parses
+  codes. The default adds a string length's limit as `params` (`{ max }` for
+  `too-long`, `{ min }` for `too-short`, as `invalidInputOf` does for
+  `@constraint`) in `fieldOf` (`refusals.ts`), an addition: `fieldIssueOf`
+  itself stays without params. A field's path starts at the variable's name (the handler parses
   the variables), so it matches the server's only for a variable named
   `input` after the argument. `'bad-user-input'` is
   `badUserInput(operationName, zodError)`, status 200; a change to it is a
