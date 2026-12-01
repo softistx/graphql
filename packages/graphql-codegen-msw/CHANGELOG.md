@@ -1,5 +1,11 @@
 # @nxgt/graphql-codegen-msw
 
+## 0.6.0
+
+### Minor Changes
+
+- [#197](https://github.com/softistx/graphql/pull/197) [`5c1ccc8`](https://github.com/softistx/graphql/commit/5c1ccc8df4f3e8583744445c66c87af6cbf780bf) Thanks [@SteveGT96](https://github.com/SteveGT96)! - The default `invalidInput` refusal (`invalidInputRefusal`) now carries a string's declared length as `params` on the field: `{ max }` for `too-long` and `{ min }` for `too-short`, as an API built on `@softistx/graphql-validation` reshapes it, and `translate(code, params)` receives them. Other fields are unchanged. A mock that copied `issue.maximum` / `issue.minimum` into `params` by hand can drop its wrap.
+
 ## 0.5.1
 
 ### Patch Changes
