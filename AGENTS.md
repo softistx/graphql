@@ -9,8 +9,8 @@ states only what is this repository's own.
 ## What this repository is
 
 GraphQL building blocks for applications built on the nxgt packages,
-published to npmjs as restricted (private) packages (owner, 2026-11-20,
-softistx/plugins#233): `publishConfig.access` is `"restricted"`.
+published to npmjs as public packages (owner, 2026-11-20,
+softistx/plugins#233): `publishConfig.access` is `"public"`.
 
 | package | what it is |
 | --- | --- |
@@ -1244,7 +1244,7 @@ typecheck, test and `verify:artifacts`, and restore with `git checkout -- .
   consumer under `bundler` and one under `nodenext` both resolve them; a
   failure only under `nodenext` (TS2305) is a bug, which `verify:artifacts`
   catches.
-- **Every package is restricted on npm** (`publishConfig.access: "restricted"`, plugins#233). No package carries `"private": true`, not
+- **Every package is public on npm** (`publishConfig.access: "public"`, plugins#233). No package carries `"private": true`, not
   even before its first release; see the divergences below. What publishes
   is the merge of a "Version packages" pull request on `develop`, and a
   package with no changeset is not in it.

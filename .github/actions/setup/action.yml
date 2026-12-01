@@ -11,7 +11,7 @@ runs:
       with:
         bun-version: 1.4.5
     - name: Install dependencies
-      # @softistx packages are private on npmjs: bunfig.toml reads
+      # @softistx packages are public on npmjs: bunfig.toml reads
       # NPM_SOFTISTX_READ_TOKEN, set by the workflow (the org secret NPM_TOKEN).
       #
       # No Biome step: ci.yml runs the Biome bun.lock resolved, `bunx biome ci`.
