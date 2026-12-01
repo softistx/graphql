@@ -65,6 +65,7 @@ describe.skipIf(!node)(`msw/node's setupServer, under Node ${node}`, () => {
 						path: 'person.firstName',
 						code: 'validation.errors.too-short',
 						message: 'validation.errors.too-short',
+						params: { min: 2 },
 					},
 				],
 			});

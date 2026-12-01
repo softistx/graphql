@@ -1,5 +1,6 @@
 import {
 	badUserInput,
+	type FieldIssue,
 	fieldIssueOf,
 	invalidInputError,
 	type Translate,
@@ -31,9 +32,26 @@ export type InvalidInput = (
 ) => InvalidInputAnswer | Promise<InvalidInputAnswer>;
 
 /**
+ * A Zod issue as a field: `fieldIssueOf`'s, plus the declared limit of a
+ * string's length as `params`, `{ max }` for `too-long` and `{ min }` for
+ * `too-short`, as an API built on `@softistx/graphql-validation` reshapes it.
+ */
+function fieldOf(issue: z.core.$ZodIssue): FieldIssue {
+	const field = fieldIssueOf(issue);
+	if (issue.code === 'too_big' && issue.origin === 'string') {
+		return { ...field, params: { max: Number(issue.maximum) } };
+	}
+	if (issue.code === 'too_small' && issue.origin === 'string') {
+		return { ...field, params: { min: Number(issue.minimum) } };
+	}
+	return field;
+}
+
+/**
  * The default answer: `invalidInputError`'s one 400 error, its `fields` the
  * issues in order through `fieldIssueOf` (`@softistx/graphql-validation`'s),
- * each message `translate(code)`, or the code without a translator.
+ * a string's length limit added as `params` (`{ max }` / `{ min }`), each
+ * message `translate(code, params)`, or the code without a translator.
  */
 export function invalidInputRefusal(
 	options: { readonly translate?: Translate } = {},
@@ -41,7 +59,7 @@ export function invalidInputRefusal(
 	const { translate } = options;
 	return (issues) => ({
 		error: invalidInputError(
-			issues.map(fieldIssueOf),
+			issues.map(fieldOf),
 			translate ? { translate } : {},
 		),
 		status: 400,

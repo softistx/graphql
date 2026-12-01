@@ -353,7 +353,8 @@ in the order Zod reports them.
 | --- | --- |
 | `path` | `inputPath(issue.path)`: dotted, the leading `input` dropped (`person.firstName`, `tags.1`); another variable keeps its name (`first`) |
 | `code` | the constraint, as in the table below |
-| `message` | `translate(code)`, or the code without `translate` |
+| `message` | `translate(code, params)`, or the code without `translate` |
+| `params` | only for a string's length: `{ max }` for `too-long`, `{ min }` for `too-short`; absent otherwise |
 
 | Zod issue | `code` |
 | --- | --- |
@@ -364,11 +365,15 @@ in the order Zod reports them.
 | `invalid_format` for `startsWith`, `endsWith` or `includes` | `validation.errors.invalid` |
 | any other constraint (a date's bound, a refinement, …) | `validation.errors.invalid` |
 
-A field has no `params`: the bound or the format is not written. These codes
-are the ones the API the mocks stand in for answers; a new param would be an
-addition, a changed code a breaking change. The mapping is
-`@softistx/graphql-validation`'s `fieldIssueOf`, so a server that answers its own
-Zod parses with it answers the same fields.
+A string's length field carries its limit as `params`, `{ max: 200 }` for
+`too-long` and `{ min: 2 }` for `too-short`, as an API built on
+`@softistx/graphql-validation` reshapes it, so a client words « 200 characters
+at most » from the answer, and `translate` receives them too. Any other field
+has no `params`: the bound or the format is not written. These codes are the
+ones the API the mocks stand in for answers; a new param would be an addition,
+a changed code a breaking change. The codes are `@softistx/graphql-validation`'s
+`fieldIssueOf`, so a server that answers its own Zod parses with it answers
+the same fields.
 
 Each field's path starts at the variable's name, since the handler parses
 the variables: `inputPath` drops a leading `input` only. It matches the
@@ -411,7 +416,7 @@ export const translate: Translate = (code) => messages[code] ?? code;
 
 The generated file writes `invalidInputRefusal({ translate })`: the error's
 message is `translate('validation.errors.invalid-input')`, each field's
-`translate(code)`. `translate` goes with the default answer only; with
+`translate(code, params)`. `translate` goes with the default answer only; with
 another `invalidInput`, generation fails.
 
 ### `'bad-user-input'`
@@ -474,12 +479,12 @@ import {
 } from '@softistx/graphql-codegen-msw/runtime';
 import { translate } from '../i18n';
 
-/** The default shape, with the bound as a param on a string's length. */
+/** A custom shape, here a number's bound as a param (a string's length already carries its own). */
 export const invalidInput: InvalidInput = (issues) => ({
 	error: invalidInputError(
 		issues.map((issue) => {
 			const field = fieldIssueOf(issue);
-			return issue.code === 'too_small' && issue.origin === 'string'
+			return issue.code === 'too_small' && issue.origin === 'number'
 				? { ...field, params: { min: Number(issue.minimum) } }
 				: field;
 		}),

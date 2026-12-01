@@ -119,6 +119,7 @@ describe("invalidInput: 'invalid-input', the default", () => {
 								path: 'person.firstName',
 								code: 'validation.errors.too-short',
 								message: 'validation.errors.too-short',
+								params: { min: 2 },
 							},
 							{
 								path: 'person.email',

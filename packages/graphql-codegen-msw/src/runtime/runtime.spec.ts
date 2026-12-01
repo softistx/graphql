@@ -42,9 +42,14 @@ describe("@softistx/graphql-validation's builders", () => {
 			type: 'mutation',
 			name: 'SignUp',
 		});
-		expect(error.extensions).toEqual(
-			invalidInputError(issues.map(fieldIssueOf)).extensions,
-		);
+		const expected = issues.map(fieldIssueOf);
+		// Only the string's length gains its limit; the other fields are `fieldIssueOf`'s.
+		expected[0] = {
+			path: 'person.firstName',
+			code: 'validation.errors.too-short',
+			params: { min: 2 },
+		};
+		expect(error.extensions).toEqual(invalidInputError(expected).extensions);
 		expect(issues.map(fieldIssueOf).map(({ path }) => path)).toEqual([
 			'person.firstName',
 			'person.email',
@@ -70,6 +75,7 @@ describe('invalidInputRefusal', () => {
 					path: 'id',
 					code: 'validation.errors.too-short',
 					message: 'validation.errors.too-short',
+					params: { min: 3 },
 				},
 			],
 		});
@@ -85,6 +91,56 @@ describe('invalidInputRefusal', () => {
 			(error.extensions as { fields: { message: string }[] }).fields[0]
 				?.message,
 		).toBe('t(validation.errors.too-short)');
+	});
+});
+
+describe('invalidInputRefusal, a string length', () => {
+	const operation = { type: 'mutation', name: 'Save' } as const;
+
+	test('carries { max } for too-long and { min } for too-short', async () => {
+		const issues = issuesOf(
+			z.object({ title: z.string().max(200), code: z.string().min(2) }),
+			{ title: 'x'.repeat(201), code: 'a' },
+		);
+		const { error } = await invalidInputRefusal()(issues, operation);
+		expect((error.extensions as { fields: unknown[] }).fields).toEqual([
+			{
+				path: 'title',
+				code: 'validation.errors.too-long',
+				message: 'validation.errors.too-long',
+				params: { max: 200 },
+			},
+			{
+				path: 'code',
+				code: 'validation.errors.too-short',
+				message: 'validation.errors.too-short',
+				params: { min: 2 },
+			},
+		]);
+	});
+
+	test('hands the limit to translate', async () => {
+		const issues = issuesOf(z.object({ title: z.string().max(5) }), {
+			title: 'too long',
+		});
+		const { error } = await invalidInputRefusal({
+			translate: (code, params) => `${code}:${params?.['max']}`,
+		})(issues, operation);
+		expect(
+			(error.extensions as { fields: { message: string }[] }).fields[0]
+				?.message,
+		).toBe('validation.errors.too-long:5');
+	});
+
+	test('leaves other issues without params', async () => {
+		const issues = issuesOf(
+			z.object({ tags: z.array(z.string()).max(1), age: z.number().min(3) }),
+			{ tags: ['a', 'b'], age: 1 },
+		);
+		const { error } = await invalidInputRefusal()(issues, operation);
+		const fields = (error.extensions as { fields: object[] }).fields;
+		expect(fields).toHaveLength(2);
+		for (const field of fields) expect(field).not.toHaveProperty('params');
 	});
 });
 
