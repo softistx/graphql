@@ -21,8 +21,7 @@ export type SchemaOf<S extends ArgsSchema> = S extends z.ZodType
  * depends on the viewer).
  */
 export type ArgsSchemaFor<S extends ArgsSchema, TContext = unknown> =
-	| S
-	| SchemaFactory<S, TContext>;
+	S | SchemaFactory<S, TContext>;
 
 type SchemaFactory<S extends ArgsSchema, TContext> = (
 	context: TContext,

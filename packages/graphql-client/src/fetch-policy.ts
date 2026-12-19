@@ -16,10 +16,7 @@ import { writeToCache } from './report';
  * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export type FetchPolicy =
-	| 'cache-first'
-	| 'network-only'
-	| 'cache-only'
-	| 'no-cache';
+	'cache-first' | 'network-only' | 'cache-only' | 'no-cache';
 
 export const noCache =
 	"fetchPolicy 'cache-only' needs a cache: pass cache: normalizedCache() to createGraphQLClient";
