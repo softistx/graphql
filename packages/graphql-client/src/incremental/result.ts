@@ -29,8 +29,7 @@ interface Common {
  * `'complete'` state.
  */
 export type IncrementalResult<TResult> =
-	| StreamingResult<TResult>
-	| CompleteResult<TResult>;
+	StreamingResult<TResult> | CompleteResult<TResult>;
 
 /** A state with more parts to come. */
 export interface StreamingResult<TResult> extends Common {

@@ -44,8 +44,7 @@ export interface NormalizedCacheOptions {
  * @deprecated Use @softistx/riva-graphql's query() and normalized() instead; removed in the next major. See docs/guide/migrate-to-riva.md.
  */
 export type EntityRef =
-	| string
-	| { readonly __typename: string; readonly [field: string]: unknown };
+	string | { readonly __typename: string; readonly [field: string]: unknown };
 
 /**
  * Takes a copy of a field's stored value and returns the next one, as JSON
