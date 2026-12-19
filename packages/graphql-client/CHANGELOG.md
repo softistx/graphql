@@ -1,5 +1,11 @@
 # @nxgt/graphql-client
 
+## 0.13.2
+
+### Patch Changes
+
+- [#204](https://github.com/softistx/graphql/pull/204) [`169fc63`](https://github.com/softistx/graphql/commit/169fc63bf615eea19345404a8107a14a62cf8ca3) Thanks [@SteveGT96](https://github.com/SteveGT96)! - Raise the `@graphql-typed-document-node/core` range to `^3.3.0`.
+
 ## 0.13.1
 
 ### Patch Changes
