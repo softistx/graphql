@@ -71,7 +71,7 @@
 		"@softistx/graphql-codegen-zod": "workspace:^",
 		"@types/bun": "^1.5.0",
 		"graphql": "16.11.0",
-		"msw": "3.0.12",
+		"msw": "3.0.13",
 		"zod": "4.6.7"
 	},
 	"peerDependencies": {
