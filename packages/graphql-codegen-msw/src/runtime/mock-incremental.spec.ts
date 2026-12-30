@@ -368,12 +368,13 @@ describe('the multipart answer', () => {
 
 	test('an already aborted request produces nothing', async () => {
 		const counts = { next: 0, return: 0 };
-		const response = await abortable(
-			AbortSignal.abort(new Error('early')),
-			counts,
-		);
+		// The error is held here: Bun (seen on 1.5.0) can collect the reason of
+		// a signal that nothing else references before anything reads it, and
+		// `signal.reason` is then `undefined`.
+		const early = new Error('early');
+		const response = await abortable(AbortSignal.abort(early), counts);
 		if (!response?.body) throw new Error('no multipart answer');
-		await expect(response.body.getReader().read()).rejects.toThrow('early');
+		await expect(response.body.getReader().read()).rejects.toBe(early);
 		expect(counts.next).toBe(0);
 	});
 

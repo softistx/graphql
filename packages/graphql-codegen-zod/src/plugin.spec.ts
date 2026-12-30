@@ -1043,6 +1043,22 @@ describe('plugin, naming', () => {
 		);
 	});
 
+	test('refuses two operations that write one schema name', async () => {
+		const schema = tiny('type Query { a(x: Int): Int }');
+		const documents = [
+			{
+				document: parse(
+					'query getThing($x: Int) { a(x: $x) } query getTHING($x: Int) { a(x: $x) }',
+				),
+			},
+		];
+		await expect(
+			plugin(schema, documents, {
+				namingConvention: 'change-case-all#upperCase',
+			}),
+		).rejects.toThrow('the file would declare zGETTHINGQUERYVARIABLES twice');
+	});
+
 	test('refuses an output type or a result named like another declaration', async () => {
 		const wire = tiny(
 			'type User { friends: [User] }\ntype UserWire { a: Int }\ntype Query { u: User, w: UserWire }',

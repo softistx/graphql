@@ -98,7 +98,7 @@ const resolvers = {
 ## From a zod parse
 
 `fieldIssueOf(issue)` maps one Zod issue to a `FieldIssue`: its path through
-`inputPath`, and a code under `validation.errors.`, without params:
+`inputPath`, a code under `validation.errors.`, and the bound as `params`:
 
 | Zod issue | `code` |
 | --- | --- |
@@ -107,6 +107,12 @@ const resolvers = {
 | a list or set too small or too big | `validation.errors.too-few` / `validation.errors.too-many` |
 | a named format (`email`, `uuid`, …) or a pattern (`regex`) | `validation.errors.invalid-format` |
 | anything else: `startsWith`, `endsWith`, `includes`, a refinement, a wrong type, a date's bound | `validation.errors.invalid` |
+
+A refused bound or multiple is written as `params`, under the same keys as
+`invalidInputOf`: `{ min }` / `{ max }` (a string's length, a list's size, an
+inclusive number bound), `{ exclusiveMin }` / `{ exclusiveMax }`,
+`{ multipleOf }`. A bigint past 2⁵³ is written as its digits, a string. A
+format has no `params`: Zod's name for it is not the `@constraint` one.
 
 The codes are also exported as `FIELD_CODES` (`FIELD_CODES.tooShort`, …),
 for your translations.
@@ -134,15 +140,15 @@ if (!result.success)
 
 [`@softistx/graphql-codegen-msw`](https://github.com/softistx/graphql/blob/develop/packages/graphql-codegen-msw/docs/guide/handlers.md)'s
 mocks apply the same mapping by default, so a mocked refusal reads as the
-server's. For a code of your own, or params (`{ min: 2 }`), map the issue
-yourself and keep `fieldIssueOf` for the rest:
+server's. For a code or params of your own, map the issue yourself and keep
+`fieldIssueOf` for the rest:
 
 ```ts
 import { type FieldIssue, fieldIssueOf } from '@softistx/graphql-validation';
 
 const issueOf = (issue: z.core.$ZodIssue): FieldIssue =>
-  issue.code === 'too_small' && issue.origin === 'string'
-    ? { ...fieldIssueOf(issue), params: { min: Number(issue.minimum) } }
+  issue.code === 'invalid_format' && issue.format === 'email'
+    ? { ...fieldIssueOf(issue), params: { format: 'email' } }
     : fieldIssueOf(issue);
 ```
 

@@ -160,9 +160,9 @@ for an API that answers invalid input that way.
 
 The codes are `too-short`, `too-long`, `out-of-range`, `too-few`, `too-many`,
 `invalid-format` (a format or a pattern) and `invalid` (anything else, a
-prefix, suffix or substring included), under `validation.errors.`, with no
-params but a string's length, which carries its limit (`{ max }` for
-`too-long`, `{ min }` for `too-short`, as the API's own reshape does):
+prefix, suffix or substring included), under `validation.errors.`, a bound
+or a multiple written as `params` (`{ min }`, `{ max }`, `{ exclusiveMin }`,
+`{ exclusiveMax }`, `{ multipleOf }`):
 `@softistx/graphql-validation`'s `fieldIssueOf`, the mapping a server using it
 applies. Each message is its code, unless you name a translator:
 `translate: './i18n#translate'`.

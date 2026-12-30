@@ -130,6 +130,7 @@ describe("invalidInput: 'invalid-input', the default", () => {
 								path: 'tags',
 								code: 'validation.errors.too-many',
 								message: 'validation.errors.too-many',
+								params: { max: 2 },
 							},
 						],
 					},
@@ -148,11 +149,12 @@ describe("invalidInput: 'invalid-input', the default", () => {
 				path: 'first',
 				code: 'validation.errors.out-of-range',
 				message: 'validation.errors.out-of-range',
+				params: { min: 1 },
 			},
 		]);
 	});
 
-	test('each field has a code and no params', async () => {
+	test('a number bound is written as params', async () => {
 		server.use(defaults.mockUsersQuery(answering({ users: [] }).resolver));
 		const { body } = await post(USERS, { first: 51 });
 		const [error] = body.errors as { extensions: { fields: unknown[] } }[];
@@ -161,6 +163,7 @@ describe("invalidInput: 'invalid-input', the default", () => {
 				path: 'first',
 				code: 'validation.errors.out-of-range',
 				message: 'validation.errors.out-of-range',
+				params: { max: 50 },
 			},
 		]);
 	});
