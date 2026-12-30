@@ -12,6 +12,8 @@
 		"test": "bun run scripts/workspace.ts test && bun test ./scripts/",
 		"check": "biome check",
 		"format": "biome format",
+		"plugins:index": "bun run scripts/plugin-index.ts",
+		"plugins:check": "bun run scripts/plugin-index.ts --check",
 		"lint": "biome lint",
 		"changeset": "changeset",
 		"changeset:version": "changeset version && bun install --lockfile-only",
