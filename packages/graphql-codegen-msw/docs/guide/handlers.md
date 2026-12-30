@@ -354,7 +354,7 @@ in the order Zod reports them.
 | `path` | `inputPath(issue.path)`: dotted, the leading `input` dropped (`person.firstName`, `tags.1`); another variable keeps its name (`first`) |
 | `code` | the constraint, as in the table below |
 | `message` | `translate(code, params)`, or the code without `translate` |
-| `params` | only for a string's length: `{ max }` for `too-long`, `{ min }` for `too-short`; absent otherwise |
+| `params` | the refused bound or multiple (`{ min }`, `{ max }`, `{ exclusiveMin }`, `{ exclusiveMax }`, `{ multipleOf }`); absent otherwise |
 
 | Zod issue | `code` |
 | --- | --- |
@@ -365,16 +365,16 @@ in the order Zod reports them.
 | `invalid_format` for `startsWith`, `endsWith` or `includes` | `validation.errors.invalid` |
 | any other constraint (a date's bound, a refinement, …) | `validation.errors.invalid` |
 
-A string's length field carries its limit as `params`, `{ max: 200 }` for
-`too-long` and `{ min: 2 }` for `too-short`, as an API built on
-`@softistx/graphql-validation` reshapes it, so a client words « 200 characters
-at most » from the answer, and `translate` receives them too. Any other field
-has no `params`: the bound or the format is not written. These codes are the
-ones the API the mocks stand in for answers; a new param would be an addition,
-a changed code a breaking change. The codes are `@softistx/graphql-validation`'s
+A field refused by a bound or a multiple carries it as `params`, under the
+keys of `invalidInputOf`: `{ max: 200 }` for `too-long`, `{ min: 2 }` for
+`too-short` or `too-few`, `{ min }`, `{ max }`, `{ exclusiveMin }`,
+`{ exclusiveMax }` or `{ multipleOf }` for `out-of-range`. So a client words
+« 200 characters at most » from the answer, and `translate` receives them too.
+Any other field has no `params`. One difference remains with a server built on
+`invalidInputOf`: it writes `{ format }` for `@constraint(format: …)`, and the
+mock does not. These codes and params are `@softistx/graphql-validation`'s
 `fieldIssueOf`, so a server that answers its own Zod parses with it answers
-the same codes. The limits come from the default only: a custom `invalidInput`
-built on `fieldIssueOf` adds them itself.
+the same. A new param would be an addition, a changed code a breaking change.
 
 Each field's path starts at the variable's name, since the handler parses
 the variables: `inputPath` drops a leading `input` only. It matches the
@@ -390,9 +390,9 @@ $input) }`); a variable named otherwise (`$person`) keeps its name
     "extensions": {
       "code": "validation.errors.invalid-input",
       "fields": [
-        { "path": "person.firstName", "code": "validation.errors.too-short", "message": "validation.errors.too-short" },
+        { "path": "person.firstName", "code": "validation.errors.too-short", "params": { "min": 2 }, "message": "validation.errors.too-short" },
         { "path": "person.email", "code": "validation.errors.invalid-format", "message": "validation.errors.invalid-format" },
-        { "path": "tags", "code": "validation.errors.too-many", "message": "validation.errors.too-many" }
+        { "path": "tags", "code": "validation.errors.too-many", "params": { "max": 1 }, "message": "validation.errors.too-many" }
       ]
     }
   }]
@@ -480,13 +480,13 @@ import {
 } from '@softistx/graphql-codegen-msw/runtime';
 import { translate } from '../i18n';
 
-/** A custom shape, here a number's bound as a param (the default adds a string's length limit; a function of yours does not). */
+/** A custom shape, here a format's name as a param (the default writes none). */
 export const invalidInput: InvalidInput = (issues) => ({
 	error: invalidInputError(
 		issues.map((issue) => {
 			const field = fieldIssueOf(issue);
-			return issue.code === 'too_small' && issue.origin === 'number'
-				? { ...field, params: { min: Number(issue.minimum) } }
+			return issue.code === 'invalid_format' && issue.format === 'email'
+				? { ...field, params: { format: 'email' } }
 				: field;
 		}),
 		{ translate },

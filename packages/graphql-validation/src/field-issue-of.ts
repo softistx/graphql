@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { type FieldIssue, inputPath } from './invalid-input';
+import { type FieldIssue, type IssueParams, inputPath } from './invalid-input';
 
 /**
  * The codes `fieldIssueOf` gives, each under `validation.errors.`: a string's
@@ -26,15 +26,55 @@ const TEXT_CHECKS: ReadonlySet<string> = new Set([
 
 /**
  * A Zod issue as a `FieldIssue`, for `invalidInputError`: its path through
- * `inputPath` (dotted, a leading `input` dropped) and one of `FIELD_CODES`,
- * without params. `too-short` / `too-long` for a string's length,
- * `out-of-range` for a number's or bigint's bound or a multiple, `too-few` /
- * `too-many` for a list's or set's size, `invalid-format` for a named format
- * or a pattern, `invalid` for anything else (a prefix, a suffix or a
- * substring included).
+ * `inputPath` (dotted, a leading `input` dropped) and one of `FIELD_CODES`.
+ * `too-short` / `too-long` for a string's length, `out-of-range` for a
+ * number's or bigint's bound or a multiple, `too-few` / `too-many` for a
+ * list's or set's size, `invalid-format` for a named format or a pattern,
+ * `invalid` for anything else (a prefix, a suffix or a substring included).
+ * A bound or a multiple is written as `params`, under `invalidInputOf`'s
+ * keys: `{ min }`, `{ max }`, `{ exclusiveMin }`, `{ exclusiveMax }`,
+ * `{ multipleOf }`. A format has none: Zod's name for it is not the
+ * `@constraint` one.
  */
 export function fieldIssueOf(issue: z.core.$ZodIssue): FieldIssue {
-	return { path: inputPath(issue.path), code: codeOf(issue) };
+	const params = paramsOf(issue);
+	return {
+		path: inputPath(issue.path),
+		code: codeOf(issue),
+		...(params && { params }),
+	};
+}
+
+/** The declared bound or divisor of an issue whose code names it. */
+function paramsOf(issue: z.core.$ZodIssue): IssueParams | undefined {
+	if (issue.code === 'not_multiple_of') {
+		return { multipleOf: paramOf(issue.divisor) };
+	}
+	if (issue.code !== 'too_small' && issue.code !== 'too_big') return undefined;
+	const small = issue.code === 'too_small';
+	const limit = paramOf(small ? issue.minimum : issue.maximum);
+	switch (issue.origin) {
+		case 'string':
+		case 'array':
+		case 'set':
+			return small ? { min: limit } : { max: limit };
+		case 'number':
+		case 'bigint':
+			if (issue.inclusive === false) {
+				return small ? { exclusiveMin: limit } : { exclusiveMax: limit };
+			}
+			return small ? { min: limit } : { max: limit };
+		default:
+			return undefined;
+	}
+}
+
+/** A bigint JSON cannot hold as a number is written as its digits. */
+function paramOf(value: number | bigint): number | string {
+	const number = Number(value);
+	return typeof value === 'bigint' && !Number.isSafeInteger(number)
+		? String(value)
+		: number;
 }
 
 function codeOf(issue: z.core.$ZodIssue): string {

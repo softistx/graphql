@@ -43,13 +43,12 @@ describe("@softistx/graphql-validation's builders", () => {
 			name: 'SignUp',
 		});
 		const expected = issues.map(fieldIssueOf);
-		// Only the string's length gains its limit; the other fields are `fieldIssueOf`'s.
-		expected[0] = {
-			path: 'person.firstName',
-			code: 'validation.errors.too-short',
-			params: { min: 2 },
-		};
 		expect(error.extensions).toEqual(invalidInputError(expected).extensions);
+		expect(expected.map(({ params }) => params)).toEqual([
+			{ min: 2 },
+			undefined,
+			{ max: 1 },
+		]);
 		expect(issues.map(fieldIssueOf).map(({ path }) => path)).toEqual([
 			'person.firstName',
 			'person.email',
@@ -132,15 +131,14 @@ describe('invalidInputRefusal, a string length', () => {
 		).toBe('validation.errors.too-long:5');
 	});
 
-	test('leaves other issues without params', async () => {
+	test('writes a bound as params, and none for a format', async () => {
 		const issues = issuesOf(
-			z.object({ tags: z.array(z.string()).max(1), age: z.number().min(3) }),
-			{ tags: ['a', 'b'], age: 1 },
+			z.object({ age: z.number().min(3), email: z.email() }),
+			{ age: 1, email: 'x' },
 		);
 		const { error } = await invalidInputRefusal()(issues, operation);
-		const fields = (error.extensions as { fields: object[] }).fields;
-		expect(fields).toHaveLength(2);
-		for (const field of fields) expect(field).not.toHaveProperty('params');
+		const { fields } = error.extensions as { fields: { params?: object }[] };
+		expect(fields.map(({ params }) => params)).toEqual([{ min: 3 }, undefined]);
 	});
 });
 
