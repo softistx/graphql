@@ -1,0 +1,8 @@
+{
+	"name": "graphql",
+	"displayName": "graphql",
+	"description": "For applications that use the @softistx/graphql-* packages: a skill that picks the package by need (scalars, @constraint validation, Zod and msw codegen, typed client), pointing at the README and docs each package ships. An agent upgrades an app between two versions from the CHANGELOG.",
+	"author": {
+		"name": "softistx"
+	}
+}

@@ -10,6 +10,14 @@ GraphQL building blocks for applications built on the nxgt packages.
 | [`@softistx/graphql-client`](packages/graphql-client) | A typed GraphQL client for the client preset's `TypedDocumentNode` or `TypedDocumentString`, built on `@nxgt/httpyz`. Published on npm |
 | [`@softistx/graphql-codegen-msw`](packages/graphql-codegen-msw) | A graphql-codegen plugin that writes one typed msw 3 handler per named query and mutation, its variables checked by the Zod schemas of `@softistx/graphql-codegen-zod`, an invalid input answered as one 400 error with a list of fields, as `BAD_USER_INPUT`, or as your API answers it. Published on npm |
 
+## Claude Code plugin
+
+[`plugins/graphql`](plugins/graphql) holds the `use-graphql` skill and the
+`graphql-upgrade-assistant` agent, listed in the
+[softistx/plugins](https://github.com/softistx/plugins) marketplace
+(`claude plugin install graphql@softistx`). Its package index is generated:
+run `bun run plugins:index` after changing a package's manifest or `docs/`.
+
 ## Develop
 
 ```sh
