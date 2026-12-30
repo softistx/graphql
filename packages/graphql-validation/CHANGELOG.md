@@ -1,5 +1,15 @@
 # @nxgt/graphql-validation
 
+## 0.12.0
+
+### Minor Changes
+
+- [#207](https://github.com/softistx/graphql/pull/207) [`058829b`](https://github.com/softistx/graphql/commit/058829b7fd611ef352bbcee6bf21584dcbae4f06) Thanks [@SteveGT96](https://github.com/SteveGT96)! - `fieldIssueOf` now writes a refused bound or multiple as `params`, under
+  `invalidInputOf`'s keys (`{ min }`, `{ max }`, `{ exclusiveMin }`,
+  `{ exclusiveMax }`, `{ multipleOf }`), and codegen-msw's default refusal
+  answers them, so a UI built on the mocks sees them. A format still has no
+  params.
+
 ## 0.11.1
 
 ### Patch Changes

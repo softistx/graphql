@@ -1,5 +1,12 @@
 # @nxgt/graphql-codegen-zod
 
+## 0.6.3
+
+### Patch Changes
+
+- Updated dependencies [[`058829b`](https://github.com/softistx/graphql/commit/058829b7fd611ef352bbcee6bf21584dcbae4f06)]:
+  - @softistx/graphql-validation@0.12.0
+
 ## 0.6.2
 
 ### Patch Changes
