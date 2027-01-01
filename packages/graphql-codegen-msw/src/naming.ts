@@ -8,7 +8,7 @@ export type MockedKind = 'query' | 'mutation' | 'subscription';
  * The names the generated file uses: each type as `typescript-operations`
  * names it, each schema as `@softistx/graphql-codegen-zod` names it (the type's
  * name behind `schemaPrefix`), and each handler `mock` and the operation's
- * converted name. Kept as codegen-zod's `naming.ts` (AGENTS.md lists the
+ * converted name. Kept as codegen-zod's `naming.ts` (docs/agents/duplication.md lists the
  * copy): the spec generates both files and imports one from the other.
  */
 export class Naming {
