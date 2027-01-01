@@ -1,14 +1,9 @@
 ---
 name: use-graphql
 description: >-
-  Wire and use the @softistx/graphql-* packages in an application: pick the
-  package by need (scalars, @constraint validation and query limits, Zod and
-  msw code generation, the typed client), install the right peers and avoid
-  the known traps. This is the index: the packages ship the detail. Use when
-  an app depends on @softistx/graphql-client, graphql-scalars,
-  graphql-validation, graphql-codegen-zod or graphql-codegen-msw; when it adds
-  a custom scalar, an argument rule, a codegen plugin, a GraphQL mock or a
-  GraphQL call; or when an error mentions one of them, BAD_USER_INPUT,
+  Use @softistx/graphql-client, -scalars, -validation, -codegen-zod,
+  -codegen-msw. Use when adding a scalar, argument rule, codegen plugin, mock
+  or GraphQL call with them, or on their errors, BAD_USER_INPUT,
   INVALID_SCALAR, QUERY_TOO_DEEP or QUERY_TOO_COSTLY.
 ---
 
