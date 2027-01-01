@@ -1,13 +1,10 @@
 ---
 name: graphql-upgrade-assistant
 description: >-
-  Upgrades an application from one version of the @softistx/graphql-* packages
-  to another: reads the installed and target versions, collects the CHANGELOG
-  entries in between, lists the migrations that apply to this app, applies
-  them, regenerates the code and runs the app's typecheck and the specs it
-  touched. Use when asked to upgrade or bump a @softistx/graphql-* package,
-  when a Renovate or Dependabot PR bumps one, or when an app broke after a
-  bump.
+  Upgrades an app between @softistx/graphql-* versions, applies CHANGELOG
+  migrations and regenerates code. Use when asked to upgrade or bump a
+  @softistx/graphql-* package, on a Renovate or Dependabot PR for one, or when
+  an app broke after a bump.
 tools: Read, Grep, Glob, Bash, Write, Edit
 skills:
   - graphql:use-graphql
